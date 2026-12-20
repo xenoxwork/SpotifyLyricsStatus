@@ -319,8 +319,56 @@ code { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 2
   .links .btn { flex: 1 1 auto; }
 }
 
+/* ---------- fx canvas (particles) ---------- */
+.fx { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- intro overlay ---------- */
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(5, 5, 8, 0.72); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px); transition: opacity 0.7s ease, visibility 0.7s ease; }
+.intro.hide { opacity: 0; visibility: hidden; }
+.intro-box { display: flex; flex-direction: column; align-items: center; gap: 14px; animation: intro-in 0.6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes intro-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+.intro-logo { display: inline-flex; filter: drop-shadow(0 10px 30px rgba(var(--accent-rgb), 0.5)); }
+.intro-name { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.intro-bar { width: 180px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.intro-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #7bffb0); animation: intro-fill 1s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes intro-fill { to { width: 100%; } }
+
+/* ---------- custom cursor (target corners like btw.bio) ---------- */
+body.cursor-on, body.cursor-on * { cursor: none !important; }
+.tc { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity 0.15s; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)); will-change: transform; }
+.tc.on { opacity: 1; }
+.tc-c { position: absolute; left: 0; top: 0; width: 10px; height: 10px; box-sizing: border-box; border: 0 solid #fff; transition: border-color 0.15s, transform 0.15s; }
+.tc-tl { margin: -1px 0 0 -1px; border-top-width: 2px; border-left-width: 2px; }
+.tc-tr { margin: -1px 0 0 -9px; border-top-width: 2px; border-right-width: 2px; }
+.tc-br { margin: -9px 0 0 -9px; border-bottom-width: 2px; border-right-width: 2px; }
+.tc-bl { margin: -9px 0 0 -1px; border-bottom-width: 2px; border-left-width: 2px; }
+.tc.hot .tc-c { border-color: var(--accent); }
+.tc.down .tc-c { transform: scale(0.8); }
+.tc-dot { position: fixed; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; z-index: 2147483001; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)); will-change: transform; }
+.tc-dot.on { opacity: 1; }
+.click-ring { position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid var(--accent); z-index: 2147482999; pointer-events: none; animation: ring 0.55s ease-out forwards; }
+@keyframes ring { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(3.2); } }
+
+/* ---------- name shine ---------- */
+.pname { background-size: 200% auto; animation: name-shine 7s linear infinite; }
+@keyframes name-shine { to { background-position: 200% center; } }
+
+/* ---------- spotlight on glass cards ---------- */
+.card::after, .profile-card::after, .stat::after, .flow-step::after, .release::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.10), transparent 65%);
+}
+.card:hover::after, .profile-card:hover::after, .stat:hover::after, .flow-step:hover::after, .release:hover::after { opacity: 1; }
+
+/* ---------- scroll reveal ---------- */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.2, .8, .2, 1); }
+.reveal.in { opacity: 1; transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .blob { animation: none; }
   .card-fx::before { animation: none; }
+  .fx { display: none; }
+  .intro { display: none; }
+  .reveal { opacity: 1; transform: none; }
 }
