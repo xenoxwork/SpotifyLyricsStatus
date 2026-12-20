@@ -1,0 +1,39 @@
+# Changelog
+
+## 1.2.0 — 2026-12-20
+
+- **Uzak güncelleme (GitHub)**: plugin `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json` adresinden imzalı güncelleme manifestosunu çeker; **Ed25519 imzası** gömülü açık anahtarla doğrulanmadan hiçbir dosya yazılmaz.
+- Ayarlar: `updateRepo` (varsayılan `kutsalxenox/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açılışta 6 saatte bir kontrol + bildirim).
+- Ayarlar sayfasında **Uzak güncelleme** paneli: "Güncellemeyi kontrol et" → "vX sürümünü kur" → `pnpm test:ts` + `pnpm buildStandalone` → dist yedekle + kopyala → "Discord'u yeniden başlat" düğmesi.
+- Yayıncı aracı: `node tools/build-update.mjs "sürüm notu"` → imzalı `update.json` üretir (GitHub deposuna yüklenecek tek dosya).
+- `install.ps1` artık `%APPDATA%\Vencord\spotifyLyricsStatus-install.json` dosyasına Vencord kaynak klasörünün yolunu yazar (uygulama içi güncelleyici bunu kullanır).
+- Yeni şablon değişkenleri: `{elapsed}` (`1:23`), `{remaining}` (`-2:10`). 39 test.
+
+## 1.1.0 — 2026-12-20
+
+- **Şablon değişkenleri**: `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`).
+- **Senkron kalibrasyonu**: `syncOffsetMs` (−1000…+1000 ms) — Bluetooth/gecikmeli ses için.
+- **Hız güvenliği**: `maxUpdatesPerMinute` (varsayılan 30) sert tavanı, ±%10 jitter, hata halinde üstel geri çekilme (15→30→60→120 sn), önbellekteki şarkı değişiminde ara geri yükleme yazımını atlama.
+- **Yapımcı imzası (Ed25519)**: `integrity.json` + `plugin/integrity.ts` manifestosu; plugin açılışta imzayı WebCrypto ile doğrular, ayarlarda "İmza: kutsalxenox ✓" gösterir. `tools/verify-integrity.mjs` ile herkes doğrulayabilir; `tools/sign-integrity.mjs` ile yeniden imzalanır. Özel anahtar proje dışında (`%USERPROFILE%\.spotify-lyrics-status\`).
+- 32 saf mantık testi.
+
+## 1.0.0 — 2026-12-20
+
+İlk genel sürüm.
+
+### Özellikler
+
+- Spotify'da çalan şarkının **o anki söz satırını** Discord custom status'unda gösterir (250 ms'lik zamanlayıcı, satır başına anında güncelleme, varsayılan en kısa aralık 1 sn).
+- Senkron söz kaynakları: **LRCLIB** (tam eşleşme → başlık temizleme → puanlı arama → `q` araması), yedek: **Lyrica**.
+- Kalıcı söz önbelleği (IndexedDB): bulunan sözler 30 gün, bulunamayanlar 12 saat; açılışta süresi dolanlar temizlenir.
+- **Önceki durumun korunması**: şarkı değişince, duraklatınca, plugin kapanınca geri yükleme; elle yazılan duruma saygı (2.5 sn teyitli); Discord ayarı geri alırsa otomatik yeniden yazma.
+- **Çökme kurtarma**: önceki durum IndexedDB'de saklanır; force-kill sonrası kendi satırımız kullanıcının durumu sanılmaz.
+- **Uzun satır kaydırma**: 128 karakteri aşan satırlar kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.
+- **Şablon değişkenleri**: `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu), `{next}` (sıradaki satır), `{title}`, `{artist}`, `{album}`.
+- **Senkron kalibrasyonu**: `syncOffsetMs` (−1000…+1000 ms) ile Bluetooth/gecikmeli sese göre kaydırma.
+- **Satır çevirisi** (`translateTo`): sıradaki 5 satır önceden çevrilir; `{lyrics}` / `{original}` şablon değişkenleri.
+- **Yayıncı modu koruması** (`pauseInStreamerMode`): yayıncı modu açıkken duruma dokunulmaz.
+- **Vencord Toolbox aksiyonları**: "Sözleri yenile", "Durumu geri yükle ve duraklat".
+- **Hız güvenliği**: dakikada sert yazım tavanı (`maxUpdatesPerMinute`, varsayılan 30), ±%10 jitter, hata halinde üstel geri çekilme (15→30→60→120 sn), 5 ardışık revert'te susma. Discord'a plugin kaynaklı ek istek yok; yazım Discord'un kendi custom status ayarı üzerinden yapılır.
+- Ayarlar sayfasında **canlı önizleme** (şarkı, konum, söz durumu, aktif satır, çeviri, o anki durum).
+- Yalnızca Discord masaüstü için (`spotifyLyricsStatus.desktop` hedefi); 30 saf mantık testi (`node --test`).

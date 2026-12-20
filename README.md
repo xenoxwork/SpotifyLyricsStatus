@@ -1,0 +1,344 @@
+# SpotifyLyricsStatus
+
+Spotify'da çalan şarkının **o anki söz satırını** Discord özel durumunda (custom status) anlık gösteren **Vencord** eklentisi (userplugin).
+
+- **Yapımcı:** kutsalxenox — Discord ID `719161044798275636`
+- **Sürüm:** 1.2.0 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
+- **Lisans:** GPL-3.0-or-later ([LICENSE](LICENSE))
+
+```
+Spotify'da çalan:  "Never gonna give you up, never gonna let you down"
+Discord durumun:   Never gonna give you up, never gonna let you down
+```
+
+Şarkı adı değil, dinlediğin satır yazılır; söz bir sonraki satıra geçtiği anda (≤ 250 ms) durum da değişir.
+
+---
+
+## Özellikler
+
+- **Anlık satır senkronu** — 250 ms'lik zamanlayıcı, satır değiştiği anda durum güncellenir (varsayılan en kısa aralık 1 sn).
+- **Senkron söz kaynakları** — önce [LRCLIB](https://lrclib.net) (tam eşleşme → başlık temizleme → puanlı arama → `q` araması), yoksa [Lyrica](https://lyrica.thororen.com) yedeği.
+- **Kalıcı önbellek** — sözler IndexedDB'de saklanır (bulunan 30 gün, bulunamayan 12 saat); aynı şarkı tekrar çalınca anında gelir.
+- **Önceki durumun korunması** — şarkı değişince / duraklatınca / plugin kapanınca önceki durumun geri yüklenir; elle yazdığın durum ezilmez; Discord ayarı geri alırsa plugin satırı tekrar yazar.
+- **Çökme kurtarma** — Discord çökerse/force-kill edilirse sonraki açılışta ekranda kalan satırın plugin'e ait olduğu anlaşılır, senin gerçek durumun geri yüklenir.
+- **Uzun satır kaydırma** — 128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.
+- **Şablon değişkenleri** — `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`), `{title}`, `{artist}`, `{album}`.
+- **Senkron kalibrasyonu** — `syncOffsetMs` ile Bluetooth/gecikmeli sese göre sözleri öne/arkaya kaydırma.
+- **Satır çevirisi (isteğe bağlı)** — `translateTo` (örn. `tr`) ile her satır çevrilir; sıradaki 5 satır önceden çevrilir, `{lyrics}` / `{original}` şablon değişkenleri vardır.
+- **Yayıncı modu koruması** — yayıncı modu açıkken duruma dokunulmaz.
+- **Vencord Toolbox aksiyonları** — "Sözleri yenile", "Durumu geri yükle ve duraklat".
+- **Uzak güncelleme (GitHub + Ed25519 imza)** — plugin açılışta `update.json`'u kontrol eder; güncelleme yalnızca yapımcının özel anahtarıyla imzalanmışsa kurulur (ayarlardan tek tıkla kontrol + kur + yeniden başlat).
+- **Canlı önizleme** — plugin ayarlarında şarkı, konum, söz durumu, aktif satır, çeviri ve o anki durum görünür.
+
+---
+
+## Gereksinimler
+
+| Gereksinim | Not |
+|---|---|
+| Windows 10/11 | `install.ps1` PowerShell 5.1+ ile çalışır |
+| Discord masaüstü + **Vencord** | Resmi installer ile kurulu olmalı: https://vencord.dev |
+| Spotify hesabı Discord'a bağlı | Discord Ayarlar → Bağlantılar → Spotify |
+| Discord'da Spotify etkinliği açık | Discord Ayarlar → Etkinlik Gizliliği → "Şu anda oynadığım oyunu durum mesajı olarak göster" |
+| Node.js ≥ 22, pnpm, git | Sadece derleme için; `install.ps1` ilk çalıştırmada Vencord kaynağını klonlar |
+
+> Eklenti yalnızca Discord masaüstü içindir (`spotifyLyricsStatus.desktop` hedefi); web Vencord'da görünmez.
+
+---
+
+## Kurulum (Windows, önerilen)
+
+1. Vencord'u kur: https://vencord.dev → **Install** → Windows. Discord'u bir kez açıp Ayarlar → Vencord bölümünün göründüğünü doğrula.
+2. Bu klasörü bir yere çıkar (örn. `C:\SpotifyLyricsStatus`).
+3. PowerShell aç ve çalıştır:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "C:\SpotifyLyricsStatus\install.ps1"
+```
+
+   Discord'u otomatik kapatıp açmak için:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "C:\SpotifyLyricsStatus\install.ps1" -RestartDiscord
+```
+
+4. Discord'u tamamen kapatıp yeniden aç (tepsi simgesi dahil).
+5. **Ayarlar → Vencord → Plugins → SpotifyLyricsStatus** açık olmalı (varsayılan olarak açık gelir).
+6. Spotify'da bir şarkı başlat ve profiline bak.
+
+`install.ps1` sırayla şunu yapar:
+
+1. Node ≥ 22, pnpm, git ve `%APPDATA%\Vencord\dist` var mı kontrol eder.
+2. `.\vencord` yoksa `git clone --depth 1 https://github.com/Vendicated/Vencord.git` ile indirir.
+3. `plugin\*` dosyalarını `vencord\src\userplugins\spotifyLyricsStatus.desktop\` altına kopyalar.
+4. `pnpm install --frozen-lockfile` (ilk seferde), `pnpm test:ts`, `pnpm buildStandalone` çalıştırır.
+5. `vencord\dist\renderer.js` ve `patcher.js` içinde `SpotifyLyricsStatus` geçtiğini doğrular.
+6. `%APPDATA%\Vencord\dist` klasörünü `dist-backup-<tarih>` olarak yedekler, yeni build'i üzerine kopyalar.
+7. `tools\disable-autoupdate.mjs` ile Vencord otomatik güncellemesini kapatır (resmi güncelleme custom build'i silmesin diye).
+
+### `install.ps1` seçenekleri
+
+| Parametre | Açıklama |
+|---|---|
+| `-RestartDiscord` | Kurulumdan sonra Discord'u kapatıp yeniden açar |
+| `-UpdateVencord` | `.\vencord` içinde `git pull --ff-only` çalıştırır (Discord güncellemesinden sonra gerekir) |
+| `-SkipBuild` | Derlemeden yalnızca mevcut `vencord\dist` build'ini kopyalar |
+| `-KeepAutoUpdate` | Vencord otomatik güncellemesini kapatmaz (sonraki Vencord sürümü plugin'i siler) |
+
+Discord yeni bir sürüme güncellendikten sonra Vencord'un yeni sürüme ihtiyacı olursa:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "C:\SpotifyLyricsStatus\install.ps1" -UpdateVencord -RestartDiscord
+```
+
+### Elle kurulum (`install.ps1` kullanmadan)
+
+1. Vencord'u klonla: `git clone --depth 1 https://github.com/Vendicated/Vencord.git`
+2. `plugin\` klasörünü `Vencord\src\userplugins\spotifyLyricsStatus.desktop\` olarak kopyala.
+3. `Vencord` içinde: `pnpm install --frozen-lockfile`, `pnpm test:ts`, `pnpm buildStandalone`.
+4. `Vencord\dist\` içinden şu dosyaları `%APPDATA%\Vencord\dist\` üzerine kopyala:
+   `patcher.js`, `patcher.js.LEGAL.txt`, `patcher.js.map`, `preload.js`, `preload.js.map`,
+   `renderer.js`, `renderer.js.LEGAL.txt`, `renderer.js.map`, `renderer.css`, `renderer.css.map`.
+5. `node tools\disable-autoupdate.mjs` çalıştır.
+6. Discord'u tamamen kapatıp aç.
+
+---
+
+## Ayarlar
+
+Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → dişli simgesi.
+
+| Ayar | Varsayılan | Açıklama |
+|---|---|---|
+| `statusFormat` | `{lyrics}` | Çalınan satır için şablon. Değişkenler: `{lyrics}`, `{original}`, `{progress}`, `{next}`, `{elapsed}`, `{remaining}`, `{title}`, `{artist}`, `{album}`. Örn: `♪ {lyrics}` veya `{progress} {lyrics}` |
+| `syncOffsetMs` | `0` | Söz senkron kayması (ms, −1000…+1000). Bluetooth kulaklıkta ses gecikirse `+200…+400`; söz erken geliyorsa negatif |
+| `translateTo` | *(boş)* | Sözleri bu dile çevir (boş = kapalı). Örn: `tr`, `en`, `de`. `{lyrics}` = çeviri, `{original}` = orijinal |
+| `fallbackFormat` | *(boş)* | Senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazılmaz, kendi durumun korunur. İstersen `🎵 {title} — {artist}` |
+| `emoji` | *(boş)* | Durumun yanına eklenecek tek Unicode emoji (örn. `🎵`) |
+| `scrollLongLines` | açık | 128 karakteri aşan satırları kırpmak yerine satır süresi boyunca parça parça kaydırır |
+| `minUpdateIntervalSec` | `1` | İki durum güncellemesi arasındaki en kısa süre (1–30 sn). `1` = her söz satırında anında güncelle |
+| `maxUpdatesPerMinute` | `30` | Dakikada en fazla durum yazımı (6–60, güvenlik tavanı). Discord hız sınırına takılmamak için |
+| `restoreOnPause` | açık | Müzik duraklatılınca önceki duruma dön |
+| `restoreOnStop` | açık | Plugin kapatılınca önceki duruma dön |
+| `respectManualStatus` | açık | Durumu elle değiştirirsen bir sonraki şarkıya kadar bekle |
+| `pauseInStreamerMode` | açık | Yayıncı modu açıkken duruma dokunma |
+| `updateRepo` | `kutsalxenox/SpotifyLyricsStatus` | Uzak güncelleme için GitHub deposu (`owner/repo`); `update.json` buradan çekilir |
+| `updateBranch` | `main` | Güncelleme dosyasının bulunduğu dal |
+| `autoCheckUpdates` | açık | Açılışta güncelleme kontrolü (başarılı kontrolden sonra 6 saatte bir bildirim) |
+| `debug` | kapalı | Konsola ayrıntılı log yaz (`[SpotifyLyricsStatus] ...`) |
+
+Notlar:
+
+- Discord custom status metni **2–128 karakter** olmak zorundadır. Tek karakterlik satırlar görünmez bir karakterle (`U+200B`) 2'ye tamamlanır, uzun satırlar `…` ile 128'e kırpılır (emoji ortadan bölünmez).
+- LRC'deki boş satırlar (enstrümantal aralar) atlanır; ara sırasında son söylenen satır görünmeye devam eder.
+- `minUpdateIntervalSec = 1` iken 1 saniyeden kısa süren satırlar atlanabilir; 0.5'in altına inilmez.
+
+---
+
+## Nasıl çalışır
+
+```
+Spotify (telefon/masaüstü/web)
+        │  Discord'un Spotify soketi (SPOTIFY_PLAYER_STATE)
+        ▼
+Vencord SpotifyControls store ──► spotify.ts: şarkı + konum (ms, duraklatma/atlama dahil)
+        │  (store boşsa yedek: PresenceStore'daki "Listening to Spotify" etkinliği)
+        ▼
+lyrics.ts: LRCLIB /api/get → /api/search (puanlı) → Lyrica → bellek + IndexedDB önbelleği
+        │  native.ts: istekler Electron ana sürecinde Node fetch ile atılır (CSP/CORS engelleyemez)
+        ▼
+lrc.ts: LRC zaman damgaları (veya Lyrica start_time'ları) → konuma göre aktif satır (ikili arama)
+        ▼
+text.ts: şablon → çeviri (varsa) → uzun satır bölme → 128 karakter / en az 2 karakter
+        ▼
+status.ts: Discord'un status.customStatus ayarı güncellenir → Discord presence'i kendisi yayınlar
+```
+
+- Durum yalnızca **görünen satır değiştiğinde** yazılır; token kovası `minUpdateIntervalSec` (varsayılan 1 sn) arayla 1 yazım + başlangıçta 2'lik burst.
+- Yazım hata verirse 15 sn geri çekilme uygulanır.
+- Yazdığımız metin yerine önceki durum / son yazdığımız satırlardan biri görünürse bu bir "geri alma"dır: satır tekrar yazılır (üst üste 5'te o şarkı için susulur).
+- Bilinmeyen bir metin görünürse (kullanıcı elle yazmış) 2.5 sn teyit edilir, sonra bir sonraki şarkıya kadar beklenir.
+- Plugin başladıktan sonraki ilk 20 sn'de elle değişiklik tespiti yapılmaz.
+
+### LRCLIB eşleştirme sırası
+
+1. Başlık varyantları: orijinal + temizlenmiş başlık (`(feat. …)`, `- Remastered 2011`, `[Radio Edit]`, `(Live …)`, `(Sped Up)` gibi ekler atılır).
+2. `/api/get` — her başlık varyantı × tüm sanatçılar / ilk sanatçı ile tam eşleşme (albüm + süre ile birlikte).
+3. `/api/search?track_name=&artist_name=` (her varyant) ve `/api/search?q=<başlık> <sanatçı>` — adaylar puanlanır: senkron söz (+1000), süre farkı (≤1.5 sn +150, ≤4 sn +60), albüm (+60), sanatçı (+25/sanatçı), başlık (+40/+15).
+4. Senkron söz çıkmadıysa Lyrica denenir.
+5. Sonuçlar bellek + IndexedDB'de tutulur (50 kayıt LRU; bulunan 30 gün, bulunamayan 12 saat). Ağ hatası önbelleğe yazılmaz; aynı şarkı çalarken 20 sn sonra tekrar denenir.
+
+### Uzak güncelleme (GitHub)
+
+Plugin güncellemeleri GitHub deposundaki tek bir imzalı dosyadan gelir:
+
+```
+https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json
+```
+
+**Akış:** ayarlardaki "Güncellemeyi kontrol et" (veya açılıştaki otomatik kontrol) → ana süreç `update.json`'u indirir → **Ed25519 imzası** gömülü açık anahtarla doğrulanır → sürüm karşılaştırılır → "kur" denince dosyalar Vencord kaynak klasörüne yazılır, `pnpm test:ts` + `pnpm buildStandalone` çalıştırılır (hata olursa eski dosyalara geri dönülür), dist yedeklenip kopyalanır → "Discord'u yeniden başlat".
+
+- **Güvenlik:** `update.json` yalnızca yapımcının özel anahtarıyla imzalanmışsa kabul edilir. GitHub deposu ele geçirilse, sahte `update.json` konsa veya araya girilse bile imza doğrulanmadığı için **hiçbir dosya yazılmaz** (`Güncelleme reddedildi: imza geçersiz`). Dosya adları doğrulanır (yol geçişi yok, yalnızca `.ts`/`.tsx`), özel anahtar yapımcının bilgisayarından çıkmaz.
+- **Vencord kaynak klasörü:** `install.ps1` kurulumda `%APPDATA%\Vencord\spotifyLyricsStatus-install.json` dosyasına yazar; uygulama içi güncelleyici bu yolu kullanır. (install.ps1 ile kurulmamış kopyalarda güncelleme "Vencord kaynak klasörü bulunamadı" der.)
+- **Yayıncı olarak güncelleme çıkarmak:**
+  1. `plugin/index.tsx` içindeki `PLUGIN_VERSION` değerini artır (örn. `1.2.1`).
+  2. `node tools\sign-integrity.mjs` (yeni `integrity.json` + `plugin/integrity.ts`).
+  3. `node tools\build-update.mjs "sürüm notu"` → `update.json` üretilir.
+  4. `update.json` dosyasını GitHub deponun `main` dalına yükle. (İstersen `plugin/` dosyalarını da commit'le.)
+- **Ayarlar:** `updateRepo` (varsayılan `kutsalxenox/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açık).
+
+### Vencord Toolbox aksiyonları
+
+Vencord Toolbox menüsünde **SpotifyLyricsStatus** grubu altında:
+
+- **Sözleri yenile** — çalan şarkının söz önbelleğini siler ve yeniden çeker.
+- **Durumu geri yükle ve duraklat** — kendi durumunu geri yazar ve bir sonraki şarkıya kadar susar.
+
+---
+
+## Sorun giderme
+
+| Belirti | Olası neden / çözüm |
+|---|---|
+| Durum hiç değişmiyor | Spotify Discord'a bağlı mı? Discord'da Spotify etkinliği görünüyor mu? Discord'u tamamen kapatıp açtın mı? |
+| Plugin listede yok | `install.ps1` çalıştırıldıktan sonra Discord yeniden başlatıldı mı? `%APPDATA%\Vencord\dist\renderer.js` içinde `SpotifyLyricsStatus` var mı? |
+| "Sözler: söz bulunamadı" | Şarkı LRCLIB'de ve Lyrica'da yok (çok yeni/az bilinen parça). Varsayılan ayarlarda durumun değişmez |
+| "Sözler: senkron söz yok" | Kaynaklarda yalnızca düz söz var; satır zamanı olmadığı için senkron gösterilemez |
+| "Sözler: enstrümantal" | Parça enstrümantal işaretlenmiş; `fallbackFormat` boşsa durum değişmez |
+| "söz kaynağına ulaşılamadı" | Ağ/DNS/zaman aşımı. 20 sn sonra otomatik tekrar dener |
+| Sözler geç geliyor | `minUpdateIntervalSec` değerini 1 yap |
+| Söz satırı atlanıyor | Satır süresi `minUpdateIntervalSec`'ten kısaysa normaldir |
+| Durumum elle değiştirdiğimde geri gelmiyor | `respectManualStatus` açık; sonraki şarkıda plugin tekrar devralır. İstemiyorsan kapat |
+| Durum takılı kaldı | Spotify'ı kapat / başka şarkı aç. `restoreOnPause` açıksa duraklatınca önceki duruma döner |
+| Vencord güncellemesinden sonra plugin kayboldu | Otomatik güncelleme kapatılmamıştı. `install.ps1` tekrar çalıştırılır |
+| Discord güncellendi, Vencord çalışmıyor | `install.ps1 -UpdateVencord -RestartDiscord` |
+
+Konsol logları için `debug` ayarını aç: Discord geliştirici konsolu (Ctrl+Shift+I → Console → `[SpotifyLyricsStatus]`); aynı satırlar `%APPDATA%\discord\logs\renderer_js.log` içine de yazılır.
+
+---
+
+## Geri alma / kaldırma
+
+- **Geçici kapatma:** Vencord → Plugins → SpotifyLyricsStatus'u kapat (`restoreOnStop` açıksa durumun geri yüklenir).
+- **Eski Vencord'a dönüş:** `%APPDATA%\Vencord\dist-backup-*` klasörlerinden birinin içeriğini `%APPDATA%\Vencord\dist` üzerine kopyala ve Discord'u yeniden başlat.
+- **Ayarlar yedeği:** `%APPDATA%\Vencord\settings\settings.json.bak-pre-lyrics` (ilk kurulum öncesi hâli).
+
+---
+
+## Gizlilik
+
+- Hiçbir hesap bilgisi/token toplanmaz, hiçbir sunucuya veri gönderilmez (eklentinin kendi sunucusu yoktur).
+- Yalnızca çalan şarkının adı/sanatçısı/süresi söz kaynaklarına (LRCLIB, gerekirse Lyrica), çeviri açıksa satır metni Google Translate ucuna (`translate-pa.googleapis.com`) sorgu olarak gider.
+- İstekler Discord'un ana sürecinden yapılır; `lrclib.net`, `lyrica.thororen.com` ve `translate-pa.googleapis.com` Vencord CSP listesine eklenir.
+
+---
+
+## Güvenlik: Discord'a ne gidiyor, ban riski var mı?
+
+**Kısa cevap:** Plugin Discord'a kendi başına hiçbir paket göndermez. Durum değişikliği, Discord istemcisinin "Set Custom Status" modalıyla yaptığı işin aynısıdır — istemci kendi bağlantısı üzerinden kendi ayarını kaydeder ve kendi presence'ını yayınlar. Self-bot değildir, hesap token'ı kullanmaz.
+
+### Paket akışı
+
+| Adım | Kim yapar | Ne gider |
+|---|---|---|
+| 1. Şarkı/konum okuma | Discord istemcisi (Spotify soketi) | Dışarıya istek yok |
+| 2. Söz/çeviri alma | Plugin (ana süreç) | Yalnızca `lrclib.net`, `lyrica.thororen.com`, `translate-pa.googleapis.com` — **Discord'a değil** |
+| 3. Durum yazımı | `status.customStatus` ayarı güncellenir | Discord istemcisinin kendi debounce'lu ayar kaydı (`PATCH /users/@me/settings-proto`) + kendi gateway bağlantısından presence güncellemesi (OP 3) |
+
+- `RestAPI`, `FluxDispatcher`, gateway soketi, token veya `Authorization` başlığı **kullanılmaz** (kaynakta `grep` ile doğrulanabilir).
+- Discord'un gördüğü tek şey: dinlerken özel durumunun söz satırlarıyla değişmesi — yani eklentinin amacı.
+
+### Hız sınırları (yanlışlıkla bile aşılmaması için)
+
+- Zamanlayıcı 250 ms; durum yalnızca görünen satır değiştiğinde yazılır.
+- Token kovası: `minUpdateIntervalSec` (varsayılan 1 sn) + **±%10 rastgele jitter** (saat gibi düzenli olmasın diye).
+- **Sert tavan:** son 60 saniyede en fazla `maxUpdatesPerMinute` (varsayılan 30) yazım. Discord'un belgelenmiş gateway sınırı bağlantı başına 120 olay/60 sn'dir; 30 bunun ¼'ü.
+- Yazım hata verirse **üstel geri çekilme**: 15 → 30 → 60 → 120 sn; başarılı yazımda sıfırlanır.
+- Discord ayarı sürekli geri alıyorsa (revert) üst üste 5 denemeden sonra o şarkı için susulur.
+- Açılıştan sonraki ilk 20 sn'de ve elle durum değiştirdiğinde yazım yapılmaz.
+
+**Discord'un kendi ayar kaydı sınırı:** İstemci günlüklerinde görüldüğü kadarıyla Discord'un ayar kaydı rotası (`/users/@me/settings-proto`) sıkı bir sınıra sahiptir (yaklaşık 10 saniyede bir kabul eder). Discord istemcisi bunu kendisi yönetir:
+
+```
+[PreloadedUserSettings] Updating status with delay 0
+[PreloadedUserSettings] Scheduling save from markDirty
+[PreloadedUserSettings] Persisting proto
+[PreloadedUserSettings] Rate limited, scheduling retry   ← istemcinin kendi yeniden denemesi
+```
+
+Canlı presence (başkalarının gördüğü durum) yerel ayardan anında yayınlanır; sunucuya kalıcı kayıt birkaç saniye gecikebilir ve istemci `retry_after` sonrası en güncel değeri tekrar kaydeder. Bu 429'lar Discord istemcisinin kendi yeniden deneme mekanizmasıdır; plugin ek bir istek göndermez. Yine de yazım sayısını düşük tutmak için: aynı metin tekrar yazılmaz, şarkı değişiminde sözler önbellekteyse ara "geri yükleme" yazımı atlanır.
+
+### Dürüst not
+
+Vencord bir istemci modudur (Discord ToS açısından gri alan); Vencord kullanan herkes için geçerli olan durum bu eklenti için de aynen geçerlidir. Bu eklenti ek bir API yolu, token veya otomasyon eklemez; sadece kullanıcının kendi durumunu kendi istemcisi üzerinden, sınırların çok altında bir hızda değiştirir. Yine de hiçbir istemci modu için %100 garanti verilemez.
+
+---
+
+## Geliştirme
+
+```
+vencord-spotify-lyrics-status/
+├── plugin/                  # userplugin kaynak kodu
+│   ├── index.tsx            # plugin tanımı, ayarlar, 250 ms zamanlayıcı, durum makinesi
+│   ├── spotify.ts           # çalan şarkı + konum (SpotifyControls store, yedek: presence)
+│   ├── lyrics.ts            # LRCLIB (tam eşleşme → puanlı arama) + Lyrica yedeği + kalıcı önbellek
+│   ├── lrc.ts               # LRC ayrıştırıcı, Lyrica satır eşleme, satır zamanı bulma (saf)
+│   ├── text.ts              # şablon, kırpma, parçalama, başlık temizleme (saf)
+│   ├── status.ts            # Discord custom status ayarını okuma/yazma
+│   ├── translate.ts         # satır çevirisi + bellek/IndexedDB önbelleği
+│   └── native.ts            # ana süreçte LRCLIB/Lyrica/çeviri istekleri + CSP izinleri
+├── tests/                   # saf modüller için Node testleri (32 test)
+│   ├── lrc.test.mjs
+│   └── text.test.mjs
+├── tools/
+│   ├── disable-autoupdate.mjs
+│   ├── generate-author-key.mjs   # Ed25519 özel anahtar üretir (proje dışına)
+│   ├── sign-integrity.mjs        # plugin dosyalarını hash'leyip imzalar
+│   └── verify-integrity.mjs      # imzayı ve dosya hash'lerini doğrular
+├── integrity.json           # imzalı yapımcı manifestosu
+├── install.ps1
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
+```
+
+Saf mantık testleri:
+
+```powershell
+node --test tests\lrc.test.mjs tests\text.test.mjs
+```
+
+Son çalıştırma: **32 test, 32 geçti**.
+
+### Yapımcı imzası (integrity)
+
+- `plugin/integrity.ts` içinde **Ed25519** imzalı bir manifesto gömülüdür: yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sı.
+- Plugin açılışta imzayı WebCrypto ile doğrular; ayarlardaki canlı önizlemede **"İmza: kutsalxenox ✓ (Ed25519 imzası doğrulandı)"** yazar (log: `Authorship signature: verified`).
+- Herkes doğrulayabilir: `node tools\verify-integrity.mjs` → imza geçerliyse ve dosyalar değişmemişse `OK — kutsalxenox ... tarafından imzalanmış v1.1.0` yazar; tek bayt değişirse `DEGISTIRILMIS: <dosya>` / `DOGRULAMA BASARISIZ` ile çıkar.
+- **Özel anahtar proje klasörünün dışındadır:** `%USERPROFILE%\.spotify-lyrics-status\author-private-key.pem` — zip'e/paylaşıma girmez, kimseyle paylaşılmaz. Yeni imza için: `node tools\sign-integrity.mjs` (plugin dosyaları her değiştiğinde çalıştırılmalı).
+- **Dürüst sınır:** İstemci tarafı JavaScript (Vencord eklentileri dahil) teknik olarak %100 kırılamaz yapılamaz — kodu kendi bilgisayarında çalıştıran biri isterse değiştirebilir. Bu imza **kurcalamaya kanıt** sağlar: kopyalayıp "ben yaptım" diyen biri geçerli imza üretemez, orijinal dosyalarla karşılaştırıldığında hash'ler tutmaz ve GPL-3.0 telif başlıklarını kaldırmak lisans ihlali olur.
+
+---
+
+## Yasal
+
+Bu eklenti topluluk yapımıdır; Vencord, Discord, Spotify, LRCLIB, Lyrica veya Google ile resmi bir bağlantısı yoktur. Söz verileri LRCLIB ve Lyrica'nın halka açık API'lerinden gelir. Vencord ile aynı lisans altındadır: **GPL-3.0-or-later**.
+
+---
+
+## English (quick start)
+
+**SpotifyLyricsStatus** is a Vencord userplugin that shows the currently playing Spotify lyric line as your Discord custom status (updated on every line, ~250 ms tick, 1 s minimum interval).
+
+1. Install [Vencord](https://vencord.dev) (official installer) and make sure it works in Discord.
+2. Extract this folder, open PowerShell and run:
+   `powershell -ExecutionPolicy Bypass -File .\install.ps1 -RestartDiscord`
+3. Enable **SpotifyLyricsStatus** in Discord → Settings → Vencord → Plugins (on by default).
+4. Play a song on Spotify (Spotify must be connected to Discord and "Display current activity" enabled).
+
+Settings: `statusFormat` (`{lyrics}`, `{original}`, `{title}`, `{artist}`, `{album}`), `translateTo` (e.g. `tr`, off by default), `fallbackFormat`, `emoji`, `scrollLongLines`, `minUpdateIntervalSec`, `restoreOnPause`, `restoreOnStop`, `respectManualStatus`, `pauseInStreamerMode`, `debug`.
+
+Lyrics: [LRCLIB](https://lrclib.net) first, [Lyrica](https://lyrica.thororen.com) as fallback. Translations use the same Google endpoint as Vencord's Translate plugin. No data is collected; nothing is sent anywhere except the track metadata / line text needed for those lookups.
+
+Author: **kutsalxenox** (Discord ID `719161044798275636`) · License: GPL-3.0-or-later

@@ -1,0 +1,12 @@
+# Vencord build tree (install.ps1 clones it on demand; never commit it)
+vencord/
+
+# Local build output / OS noise
+node_modules/
+*.log
+Thumbs.db
+desktop.ini
+
+# Never commit private keys (the author key also lives outside the project)
+*.pem
+author-private-key*
