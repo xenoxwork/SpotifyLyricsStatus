@@ -188,10 +188,11 @@ https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json
 - **Güvenlik:** `update.json` yalnızca yapımcının özel anahtarıyla imzalanmışsa kabul edilir. GitHub deposu ele geçirilse, sahte `update.json` konsa veya araya girilse bile imza doğrulanmadığı için **hiçbir dosya yazılmaz** (`Güncelleme reddedildi: imza geçersiz`). Sürüm notları (`notes`) ayrıca ikinci bir imzayla (`signatureWithNotes`) korunur; imzasız not içeren manifesto reddedilir. Dosya adları doğrulanır (yol geçişi yok, yalnızca `.ts`/`.tsx`), özel anahtar yapımcının bilgisayarından çıkmaz. Güncelleme kontrolü **saatte bir** yapılır (başarılı kontrolden sonra; hata olursa bir sonraki açılışta tekrar denenir).
 - **Vencord kaynak klasörü:** `install.ps1` kurulumda `%APPDATA%\Vencord\spotifyLyricsStatus-install.json` dosyasına yazar; uygulama içi güncelleyici bu yolu kullanır. (install.ps1 ile kurulmamış kopyalarda güncelleme "Vencord kaynak klasörü bulunamadı" der.)
 - **Yayıncı olarak güncelleme çıkarmak:**
-  1. `plugin/index.tsx` içindeki `PLUGIN_VERSION` değerini artır (örn. `1.2.1`).
+  1. `plugin/index.tsx` içindeki `PLUGIN_VERSION` değerini artır (örn. `1.4.1`) ve `CHANGELOG.md`'ye aynı sürüm başlığını ekle.
   2. `node tools\sign-integrity.mjs` (yeni `integrity.json` + `plugin/integrity.ts`).
   3. `node tools\build-update.mjs "sürüm notu"` → `update.json` üretilir.
-  4. `update.json` dosyasını GitHub deponun `main` dalına yükle. (İstersen `plugin/` dosyalarını da commit'le.)
+  4. `node tools\build-site.mjs` (parmak izi + önizleme siteye işlenir).
+  5. Commit + push (`tools\publish.ps1` push sonrası `tools\make-release.mjs`'i çağırır → GitHub Release + kaynak ZIP + `update.json` yüklenir). `.github/workflows/release.yml` de aynı işi GitHub Actions üzerinden otomatik yapar; hesapta Actions kilitliyse `make-release.mjs` yeterlidir.
 - **Ayarlar:** `updateRepo` (varsayılan `xenoxwork/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açık).
 
 ### Vencord Toolbox aksiyonları

@@ -35,6 +35,8 @@ Write-Host "Push ediliyor: origin main"
 git push -u origin main
 if ($LASTEXITCODE -eq 0) {
     Write-Host "Tamam: https://github.com/$repo" -ForegroundColor Green
+    Write-Host "GitHub Release olusturuluyor (v*):"
+    node tools\make-release.mjs
     exit 0
 }
 
