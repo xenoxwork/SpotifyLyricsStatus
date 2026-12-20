@@ -4,7 +4,7 @@
     SpotifyLyricsStatus — GitHub'a yayinlama yardimcisi.
 
 .DESCRIPTION
-    Degisiklikleri commit'ler ve https://github.com/kutsalxenox/SpotifyLyricsStatus deposuna push eder.
+    Degisiklikleri commit'ler ve https://github.com/xenoxwork/SpotifyLyricsStatus deposuna push eder.
     Push icin bu bilgisayarda GitHub girisinin olmasi gerekir (gh auth login, GitHub Desktop veya PAT).
     Depo henuz yoksa: https://github.com/new -> ad: SpotifyLyricsStatus -> Public -> Create repository.
 #>
@@ -13,7 +13,7 @@ $ErrorActionPreference = "Continue"
 $dir = Split-Path -Parent $PSScriptRoot
 Set-Location $dir
 
-$repo = "kutsalxenox/SpotifyLyricsStatus"
+$repo = "xenoxwork/SpotifyLyricsStatus"
 $url  = "https://github.com/$repo.git"
 
 $remotes = @(git remote)

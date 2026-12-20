@@ -13,7 +13,7 @@ export const INTEGRITY = {
     algorithm: "Ed25519",
     publicKey: "fw8un0GhaeLCh04GqnDkJ3DRXwxEgitZ/W5g6zyxwgU=",
     files: {
-        "index.tsx": "469241fb7efb8698b140c3e37d27da1efb6ae8b051f783f96098763055c83275",
+        "index.tsx": "819a2bfab67f48353560e29302e3132d78b0d206424c223c7bff0a5fd3f0bef5",
         "lrc.ts": "b541ecae5c17bb6ac820d1be208af67b43ee1e2afab983b24df4f033416a5d9f",
         "lyrics.ts": "8b10e831d3a8aead410055d6faf5226a67ea0077c9a880d21c32dc1f7e740b63",
         "native.ts": "98c0aecf179aa42a42165e627fe02100947361f8c6fa659eee30637b4d32a1fc",
@@ -24,7 +24,7 @@ export const INTEGRITY = {
         "updateCore.ts": "1a1b5357698aa8452e1d54c46278c8d1cc476f3b574269ae7e90cba8d34e5a96",
         "updater.ts": "2756f7c1ca32202f26cd146b8fc24cdaf6619ebcb57e35bda0d97407faf37d92",
     },
-    signature: "5UKH4VSjjGf7CZVduG+Oi4u5wTmuhaOwtEcqjsdmWQEElzRj/Mn4rFW+TQXf7wIYM537BjRT/60bVaN1GoxYDw==",
+    signature: "wk/6dcPr4WVeRw3lFmCIHGYfGraTT7xW1xbmjiJ1bSicNyXivqKQFMIjnt6fsTfm35EE4K4ZOuIiYoeweS0mCw==",
 } as const;
 
 /** Canonical byte string that was signed (must match tools/sign-integrity.mjs). */

@@ -163,8 +163,8 @@ export const settings = definePluginSettings({
     updateRepo: {
         type: OptionType.STRING,
         description: "Uzak güncelleme için GitHub deposu (owner/repo). update.json bu depodan çekilir",
-        default: "kutsalxenox/SpotifyLyricsStatus",
-        placeholder: "kutsalxenox/SpotifyLyricsStatus",
+        default: "xenoxwork/SpotifyLyricsStatus",
+        placeholder: "xenoxwork/SpotifyLyricsStatus",
     },
     updateBranch: {
         type: OptionType.STRING,

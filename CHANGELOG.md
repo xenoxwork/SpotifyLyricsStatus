@@ -3,7 +3,7 @@
 ## 1.2.0 — 2026-12-20
 
 - **Uzak güncelleme (GitHub)**: plugin `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json` adresinden imzalı güncelleme manifestosunu çeker; **Ed25519 imzası** gömülü açık anahtarla doğrulanmadan hiçbir dosya yazılmaz.
-- Ayarlar: `updateRepo` (varsayılan `kutsalxenox/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açılışta 6 saatte bir kontrol + bildirim).
+- Ayarlar: `updateRepo` (varsayılan `xenoxwork/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açılışta 6 saatte bir kontrol + bildirim).
 - Ayarlar sayfasında **Uzak güncelleme** paneli: "Güncellemeyi kontrol et" → "vX sürümünü kur" → `pnpm test:ts` + `pnpm buildStandalone` → dist yedekle + kopyala → "Discord'u yeniden başlat" düğmesi.
 - Yayıncı aracı: `node tools/build-update.mjs "sürüm notu"` → imzalı `update.json` üretir (GitHub deposuna yüklenecek tek dosya).
 - `install.ps1` artık `%APPDATA%\Vencord\spotifyLyricsStatus-install.json` dosyasına Vencord kaynak klasörünün yolunu yazar (uygulama içi güncelleyici bunu kullanır).

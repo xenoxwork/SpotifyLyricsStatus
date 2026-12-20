@@ -123,7 +123,7 @@ Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → diş
 | `restoreOnStop` | açık | Plugin kapatılınca önceki duruma dön |
 | `respectManualStatus` | açık | Durumu elle değiştirirsen bir sonraki şarkıya kadar bekle |
 | `pauseInStreamerMode` | açık | Yayıncı modu açıkken duruma dokunma |
-| `updateRepo` | `kutsalxenox/SpotifyLyricsStatus` | Uzak güncelleme için GitHub deposu (`owner/repo`); `update.json` buradan çekilir |
+| `updateRepo` | `xenoxwork/SpotifyLyricsStatus` | Uzak güncelleme için GitHub deposu (`owner/repo`); `update.json` buradan çekilir |
 | `updateBranch` | `main` | Güncelleme dosyasının bulunduğu dal |
 | `autoCheckUpdates` | açık | Açılışta güncelleme kontrolü (başarılı kontrolden sonra 6 saatte bir bildirim) |
 | `debug` | kapalı | Konsola ayrıntılı log yaz (`[SpotifyLyricsStatus] ...`) |
@@ -186,7 +186,7 @@ https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json
   2. `node tools\sign-integrity.mjs` (yeni `integrity.json` + `plugin/integrity.ts`).
   3. `node tools\build-update.mjs "sürüm notu"` → `update.json` üretilir.
   4. `update.json` dosyasını GitHub deponun `main` dalına yükle. (İstersen `plugin/` dosyalarını da commit'le.)
-- **Ayarlar:** `updateRepo` (varsayılan `kutsalxenox/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açık).
+- **Ayarlar:** `updateRepo` (varsayılan `xenoxwork/SpotifyLyricsStatus`), `updateBranch` (`main`), `autoCheckUpdates` (açık).
 
 ### Vencord Toolbox aksiyonları
 
