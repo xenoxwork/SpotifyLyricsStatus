@@ -114,6 +114,10 @@ if (Test-Path $LegacyPluginDir) {
     Remove-Item -Path $LegacyPluginDir -Recurse -Force
 }
 New-Item -ItemType Directory -Force $TargetPluginDir | Out-Null
+# Remove stale sources from older versions (files that no longer exist in plugin\)
+Get-ChildItem -Path $TargetPluginDir -File -Filter "*.ts*" | Where-Object {
+    -not (Test-Path (Join-Path $PluginSrcDir $_.Name))
+} | Remove-Item -Force
 Copy-Item -Path (Join-Path $PluginSrcDir "*") -Destination $TargetPluginDir -Force
 
 # ---------------------------------------------------------------- 4. build

@@ -11,7 +11,7 @@
 import { CspPolicies, ConnectSrc } from "@main/csp";
 import { app, IpcMainInvokeEvent } from "electron";
 import { execFile } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { INTEGRITY } from "./integrity";
@@ -141,6 +141,16 @@ function getInstallInfo(): InstallInfo | null {
     }
 }
 
+/** Only ever run pnpm inside a real Vencord checkout, never in whatever folder the json points at. */
+function isVencordCheckout(dir: string): boolean {
+    try {
+        const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+        return pkg?.name === "vencord" && existsSync(join(dir, "scripts", "build", "build.mjs"));
+    } catch {
+        return false;
+    }
+}
+
 function updateUrl(repo: string, branch: string): string {
     if (typeof repo !== "string" || !REPO_NAME.test(repo) || repo.includes("..") || repo.startsWith(".") || repo.endsWith(".")) {
         throw new Error("Geçersiz depo adı (owner/repo olmalı)");
@@ -215,7 +225,7 @@ export async function applyUpdate(
         }
 
         const vencordDir = getInstallInfo()?.vencordDir;
-        if (!vencordDir || !existsSync(join(vencordDir, "package.json"))) {
+        if (!vencordDir || !isVencordCheckout(vencordDir)) {
             return { ok: false, message: "Vencord kaynak klasörü bulunamadı. install.ps1'i bir kez çalıştırıp tekrar dene." };
         }
 
@@ -227,6 +237,16 @@ export async function applyUpdate(
         for (const name of Object.keys(manifest.files)) {
             const target = join(pluginDir, name);
             previousFiles[name] = existsSync(target) ? readFileSync(target) : null;
+        }
+
+        // Files that existed in the plugin folder but are not part of the new manifest (removed sources).
+        const removedFiles: Record<string, Buffer> = {};
+        for (const name of readdirSync(pluginDir)) {
+            if (!/\.(ts|tsx)$/.test(name) || name in manifest.files) continue;
+            try {
+                removedFiles[name] = readFileSync(join(pluginDir, name));
+                rmSync(join(pluginDir, name), { force: true });
+            } catch { /* ignore */ }
         }
 
         try {
@@ -246,6 +266,9 @@ export async function applyUpdate(
                     if (content === null) rmSync(target, { force: true });
                     else writeFileSync(target, content);
                 } catch { /* best-effort rollback */ }
+            }
+            for (const [name, content] of Object.entries(removedFiles)) {
+                try { writeFileSync(join(pluginDir, name), content); } catch { /* best-effort rollback */ }
             }
             return { ok: false, message: `Derleme başarısız, eski sürüme dönüldü: ${String(buildError).slice(0, 300)}` };
         }

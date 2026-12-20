@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 — 2026-12-20
+
+- **Güvenlik/sağlamlık:** `applyUpdate` artık `vencordDir`'in gerçek bir Vencord deposu olduğunu doğrular (`package.json` adı `vencord` + `scripts/build/build.mjs`); `pnpm` yalnızca böyle bir klasörde çalıştırılır.
+- Güncellemede yeni manifestoda olmayan eski `.ts/.tsx` dosyaları plugin klasöründen temizlenir (derleme hatasında geri yüklenir); `install.ps1` da aynı temizliği yapar.
+- Heartbeat başlangıç zamanlayıcısı plugin durunca temizlenir (sızıntı yok).
+- 43 test.
+
 ## 1.4.0 — 2026-12-20
 
 - **Otomatik GitHub Releases**: `.github/workflows/release.yml` — `PLUGIN_VERSION` değişince aynı sürüm için Release (kaynak ZIP + `update.json`) oluşturur; sürüm notları CHANGELOG'dan alınır. GitHub Actions hesapta kilitliyse (billing) aynı işi `node tools\make-release.mjs` yerel olarak yapar; `tools\publish.ps1` push sonrası bunu otomatik çağırır.

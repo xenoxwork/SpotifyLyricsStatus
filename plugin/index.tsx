@@ -28,7 +28,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.4.0";
+export const PLUGIN_VERSION = "1.4.1";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -263,6 +263,7 @@ function createInitialState(): RuntimeState {
 const state: RuntimeState = createInitialState();
 let timer: ReturnType<typeof setInterval> | undefined;
 let updateCheckTimer: ReturnType<typeof setTimeout> | undefined;
+let heartbeatStartTimer: ReturnType<typeof setTimeout> | undefined;
 let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 
 function log(...args: any[]) {
@@ -933,7 +934,7 @@ export default definePlugin({
         void verifyIntegrity();
         void prunePersistedLyrics();
         updateCheckTimer = setTimeout(() => { void autoCheckForUpdate(); }, 10_000);
-        setTimeout(() => { void sendHeartbeat(); }, 20_000);
+        heartbeatStartTimer = setTimeout(() => { void sendHeartbeat(); }, 20_000);
         heartbeatTimer = setInterval(() => { void sendHeartbeat(); }, 30 * 60 * 1000);
         timer = setInterval(tick, TICK_MS);
         void Promise.race([
@@ -957,6 +958,10 @@ export default definePlugin({
         if (heartbeatTimer !== undefined) {
             clearInterval(heartbeatTimer);
             heartbeatTimer = undefined;
+        }
+        if (heartbeatStartTimer !== undefined) {
+            clearTimeout(heartbeatStartTimer);
+            heartbeatStartTimer = undefined;
         }
 
         state.lyricsToken++;

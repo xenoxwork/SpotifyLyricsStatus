@@ -5,7 +5,7 @@
     "use strict";
 
     // Replaced at build time by tools/build-site.mjs — matches the "parmak izi" in the plugin settings.
-    var FINGERPRINT = "A0E241345244A4B7";
+    var FINGERPRINT = "CC6E0341F29C4548";
     var REPO = "xenoxwork/SpotifyLyricsStatus";
     var COUNTER_NS = "spotifylyricsstatus";
     var ATTRIBUTION = "\n\n— SpotifyLyricsStatus · © 2026 kutsalxenox · https://github.com/" + REPO;
@@ -14,11 +14,11 @@
 
     /* ---------- fingerprint ---------- */
     function fillFingerprint() {
+        var value = /^[0-9A-F]{16}$/.test(FINGERPRINT) ? FINGERPRINT : "integrity.json";
         var ids = ["stat-fp", "fp-inline", "fp-footer"];
         for (var i = 0; i < ids.length; i++) {
             var el = $(ids[i]);
-            if (!el) continue;
-            el.textContent = FINGERPRINT && FINGERPRINT !== "A0E241345244A4B7" ? FINGERPRINT : "integrity.json";
+            if (el) el.textContent = value;
         }
     }
 

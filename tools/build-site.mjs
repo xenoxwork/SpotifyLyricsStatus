@@ -27,12 +27,23 @@ if (existsSync(preview)) {
     console.log("docs/preview.png guncellendi");
 }
 
-for (const file of ["app.js", "index.html"]) {
-    const path = join(docsDir, file);
-    if (!existsSync(path)) continue;
-    const source = readFileSync(path, "utf8");
-    const updated = source.replaceAll("INTEGRITY_FINGERPRINT", fingerprint);
-    if (updated !== source) writeFileSync(path, updated);
+// app.js: var FINGERPRINT = "<old or placeholder>";
+const appPath = join(docsDir, "app.js");
+if (existsSync(appPath)) {
+    const source = readFileSync(appPath, "utf8");
+    const updated = source.replace(/var FINGERPRINT = "[^"]*";/, `var FINGERPRINT = "${fingerprint}";`);
+    if (updated !== source) writeFileSync(appPath, updated);
+}
+
+// index.html: the three fingerprint slots (placeholder or previous value)
+const htmlPath = join(docsDir, "index.html");
+if (existsSync(htmlPath)) {
+    let html = readFileSync(htmlPath, "utf8");
+    for (const id of ["stat-fp", "fp-inline", "fp-footer"]) {
+        html = html.replace(new RegExp(`(id="${id}">)[^<]*(<)`), `$1${fingerprint}$2`);
+    }
+    html = html.replaceAll("INTEGRITY_FINGERPRINT", fingerprint);
+    writeFileSync(htmlPath, html);
 }
 
 console.log(`Site hazir: docs/ · Ed25519 parmak izi: ${fingerprint}`);
