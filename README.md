@@ -1,5 +1,7 @@
 # SpotifyLyricsStatus
 
+![SpotifyLyricsStatus önizleme](assets/preview.png)
+
 Spotify'da çalan şarkının **o anki söz satırını** Discord özel durumunda (custom status) anlık gösteren **Vencord** eklentisi (userplugin).
 
 - **Yapımcı:** kutsalxenox — Discord ID `719161044798275636`
