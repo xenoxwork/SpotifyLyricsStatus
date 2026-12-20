@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://abacus.jasoncameron.dev; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://abacus.jasoncameron.dev https://itunes.apple.com https://lrclib.net https://api.audius.co; media-src 'self' https:; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>SpotifyLyricsStatus — Spotify sözleri Discord durumunda</title>
 <meta name="description" content="Spotify'da çalan şarkının o anki söz satırını Discord özel durumunda gösteren Vencord eklentisi. LRCLIB + Lyrica, Türkçe çeviri, Ed25519 imzalı, GitHub Releases ve uzaktan güncelleme.">
@@ -29,6 +29,14 @@
 
 <div class="enter es-katana" id="enter" role="button" tabindex="0" aria-label="Sayfaya girmek için tıkla">
   <span class="enter-box"><span class="enter-text" dir="auto">click here</span></span>
+</div>
+
+<div class="sound" id="sound">
+  <button class="sound-btn" id="sound-toggle" type="button" aria-label="Sesi aç">
+    <svg class="icon s-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    <svg class="icon s-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+  </button>
+  <input class="sound-vol" id="sound-vol" type="range" min="0" max="100" value="60" aria-label="Ses seviyesi">
 </div>
 
 <div class="tr">
@@ -103,12 +111,13 @@
           </span>
           <span class="w-media" aria-hidden="true">
             <span class="w-icon w-icon-art">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+              <svg id="spot-note" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+              <img class="w-cover" id="spot-cover" alt="" width="64" height="64" hidden>
             </span>
           </span>
           <div class="w-body">
             <span class="w-title">Listening to Spotify</span>
-            <span class="w-sub">Rick Astley — Never Gonna Give You Up</span>
+            <span class="w-sub" id="spot-sub">Rick Astley — Never Gonna Give You Up</span>
           </div>
         </div>
       </div>
@@ -124,7 +133,7 @@
           <span>GitHub deposu</span>
           <svg class="icon link-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
         </a>
-        <a class="link-btn" href="#sec-4" data-go="sec-4">
+        <a class="link-btn" href="#sec-5" data-go="sec-5">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span>Kurulum</span>
           <svg class="icon link-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -138,7 +147,51 @@
     </a>
   </section>
 
-  <section class="psec psec-wide" id="sec-1" aria-label="Canlı durum">
+  <section class="psec psec-wide psec-music" id="sec-1" aria-label="Müzik">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Müzik</p>
+        <h2 class="psec-title">Şimdi çalan</h2>
+        <p class="psec-sub">Tam şarkılar — arka plandaki sis, kartın kenarındaki ışık ve kartın kendisi ritme göre hareket eder.</p>
+      </div>
+      <div class="psec-grid grid-1">
+        <div class="panel mp" id="mp">
+          <div class="mp-head">
+            <span class="mp-art" id="mp-art">
+              <svg class="icon mp-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+              <img class="mp-cover" id="mp-cover" alt="" width="56" height="56" hidden>
+            </span>
+            <div class="mp-meta">
+              <span class="mp-track" id="mp-track">—</span>
+              <span class="mp-artist" id="mp-artist">çalma listesi</span>
+            </div>
+            <span class="mp-tag" id="mp-tag">tam şarkı</span>
+          </div>
+          <canvas class="viz-strip" id="viz-strip" aria-hidden="true"></canvas>
+          <div class="mp-bar">
+            <span class="mp-time" id="mp-cur">0:00</span>
+            <input class="mp-seek" id="mp-seek" type="range" min="0" max="30" step="0.05" value="0" aria-label="Şarkı konumu">
+            <span class="mp-time" id="mp-dur">0:00</span>
+          </div>
+          <div class="mp-ctrl">
+            <button class="mp-btn" id="mp-prev" type="button" aria-label="Önceki şarkı">
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14l-11-7z"/></svg>
+            </button>
+            <button class="mp-btn mp-play" id="mp-play" type="button" aria-label="Çal">
+              <svg class="icon mp-i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+              <svg class="icon mp-i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+            </button>
+            <button class="mp-btn" id="mp-next" type="button" aria-label="Sonraki şarkı">
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <ul class="psec-grid grid-2 tracks" id="track-list" aria-label="Çalma listesi"></ul>
+    </div>
+  </section>
+
+  <section class="psec psec-wide" id="sec-2" aria-label="Canlı durum">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">Canlı</p>
@@ -170,7 +223,7 @@
     </div>
   </section>
 
-  <section class="psec psec-wide" id="sec-2" aria-label="Özellikler">
+  <section class="psec psec-wide" id="sec-3" aria-label="Özellikler">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">Özellikler</p>
@@ -222,7 +275,7 @@
     </div>
   </section>
 
-  <section class="psec psec-wide" id="sec-3" aria-label="Nasıl çalışır">
+  <section class="psec psec-wide" id="sec-4" aria-label="Nasıl çalışır">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">Nasıl çalışır</p>
@@ -248,7 +301,7 @@
     </div>
   </section>
 
-  <section class="psec psec-wide" id="sec-4" aria-label="Kurulum">
+  <section class="psec psec-wide" id="sec-5" aria-label="Kurulum">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">Kurulum</p>
@@ -278,7 +331,7 @@
     </div>
   </section>
 
-  <section class="psec psec-wide" id="sec-5" aria-label="Güvenlik">
+  <section class="psec psec-wide" id="sec-6" aria-label="Güvenlik">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">Güvenlik</p>
@@ -307,7 +360,7 @@
     </div>
   </section>
 
-  <section class="psec psec-wide" id="sec-6" aria-label="Sürümler">
+  <section class="psec psec-wide" id="sec-7" aria-label="Sürümler">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">Releases</p>
@@ -321,7 +374,7 @@
     </div>
   </section>
 
-  <section class="psec psec-wide psec-last" id="sec-7" aria-label="SSS">
+  <section class="psec psec-wide psec-last" id="sec-8" aria-label="SSS">
     <div class="psec-inner">
       <div class="psec-head">
         <p class="eyebrow">SSS</p>
@@ -348,15 +401,17 @@
 
 <nav class="sec-dots" aria-label="Bölümler">
   <a class="sec-dot" href="#sec-0" data-go="sec-0" data-tip="Başlangıç" aria-current="true"></a>
-  <a class="sec-dot" href="#sec-1" data-go="sec-1" data-tip="Canlı"></a>
-  <a class="sec-dot" href="#sec-2" data-go="sec-2" data-tip="Özellikler"></a>
-  <a class="sec-dot" href="#sec-3" data-go="sec-3" data-tip="Nasıl çalışır"></a>
-  <a class="sec-dot" href="#sec-4" data-go="sec-4" data-tip="Kurulum"></a>
-  <a class="sec-dot" href="#sec-5" data-go="sec-5" data-tip="Güvenlik"></a>
-  <a class="sec-dot" href="#sec-6" data-go="sec-6" data-tip="Sürümler"></a>
-  <a class="sec-dot" href="#sec-7" data-go="sec-7" data-tip="SSS"></a>
+  <a class="sec-dot" href="#sec-1" data-go="sec-1" data-tip="Müzik"></a>
+  <a class="sec-dot" href="#sec-2" data-go="sec-2" data-tip="Canlı"></a>
+  <a class="sec-dot" href="#sec-3" data-go="sec-3" data-tip="Özellikler"></a>
+  <a class="sec-dot" href="#sec-4" data-go="sec-4" data-tip="Nasıl çalışır"></a>
+  <a class="sec-dot" href="#sec-5" data-go="sec-5" data-tip="Kurulum"></a>
+  <a class="sec-dot" href="#sec-6" data-go="sec-6" data-tip="Güvenlik"></a>
+  <a class="sec-dot" href="#sec-7" data-go="sec-7" data-tip="Sürümler"></a>
+  <a class="sec-dot" href="#sec-8" data-go="sec-8" data-tip="SSS"></a>
 </nav>
 
+<audio id="audio" preload="none" crossorigin="anonymous"></audio>
 <script src="app.js"></script>
 </body>
 </html>

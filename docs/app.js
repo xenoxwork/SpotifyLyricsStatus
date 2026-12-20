@@ -1,7 +1,8 @@
 /* SpotifyLyricsStatus — landing page script
    © 2026 kutsalxenox · GPL-3.0-or-later
    Motion systems follow the btw.bio profile page: click-to-enter (katana), corners cursor, WebGL nebula,
-   cascade entrance, spring pop sections, snap pager. */
+   cascade entrance, spring pop sections, snap pager, and music-reactive effects (analyser, card beat,
+   edge beat, beat shake, viz bars). Music: 30 s iTunes previews; lyrics: LRCLIB. */
 
 (function () {
     "use strict";
@@ -16,6 +17,9 @@
     var docEl = document.documentElement;
     var body = document.body;
     var reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+
+    var audio = $("audio");
 
     /* ---------- fingerprint ---------- */
     function fillFingerprint() {
@@ -27,40 +31,49 @@
         }
     }
 
-    /* ---------- hero: animated lyric line ---------- */
-    var LYRICS = [
+    /* ---------- hero widget: animated lyric line ---------- */
+    var DEMO_LYRICS = [
         "Never gonna give you up, never gonna let you down",
         "Şehrin ışıkları sönüyor, biz hâlâ yoldayız",
         "Sadece orda bi dur",
         "Tengo solo una mentalité",
         "Benim tek bir düşünce yapım var."
     ];
+    var lyricLines = DEMO_LYRICS;
+    var lyricIdx = 0;
 
-    function startLyricAnimation() {
+    function swapLyric(text) {
         var line = $("lyric-line");
         var bar = $("lyric-progress");
         if (!line) return;
+        line.classList.add("swap");
+        window.setTimeout(function () {
+            line.textContent = text;
+            line.classList.remove("swap");
+        }, 350);
+        if (bar) {
+            bar.classList.remove("run");
+            void bar.offsetWidth; // restart the CSS animation
+            bar.classList.add("run");
+        }
+    }
 
-        if (reducedMotion) { line.textContent = LYRICS[0]; return; }
+    function setLyricLines(lines) {
+        lyricLines = lines && lines.length ? lines : DEMO_LYRICS;
+        lyricIdx = 0;
+        swapLyric(lyricLines[0]);
+    }
 
-        var index = 0;
-        var swap = function (text) {
-            line.classList.add("swap");
-            window.setTimeout(function () {
-                line.textContent = text;
-                line.classList.remove("swap");
-            }, 350);
-            if (bar) {
-                bar.classList.remove("run");
-                void bar.offsetWidth; // restart the CSS animation
-                bar.classList.add("run");
-            }
-        };
-
-        swap(LYRICS[0]);
+    function initLyrics() {
+        if (reducedMotion) {
+            var line = $("lyric-line");
+            if (line) line.textContent = DEMO_LYRICS[0];
+            return;
+        }
+        swapLyric(lyricLines[0]);
         window.setInterval(function () {
-            index = (index + 1) % LYRICS.length;
-            swap(LYRICS[index]);
+            lyricIdx = (lyricIdx + 1) % lyricLines.length;
+            swapLyric(lyricLines[lyricIdx]);
         }, 3200);
     }
 
@@ -112,6 +125,7 @@
             });
     }
 
+    /* ---------- releases + repo stars ---------- */
     function formatDate(iso) {
         try {
             var d = new Date(iso);
@@ -461,10 +475,190 @@
         window.addEventListener("blur", function () { ptr.inside = false; wake(); });
     }
 
+    /* ---------- audio engine: one analyser for the whole track (btw.bio visualizer.js) ----------
+       48 log bands, each against its own recent peak, a kick when the bass jumps above the last moments.
+       Without a live track (before the music starts, or if the analyser cannot hear it) a calm made-up beat
+       drives the same outputs, so the background is never still. */
+    function createEngine(el) {
+        var BANDS = 48;
+        var st = {
+            bands: new Float32Array(BANDS),
+            bass: 0, mid: 0, high: 0, kick: 0, kickStrength: 0.5,
+            dt: 16, time: 0, playing: false, live: false
+        };
+        var subs = [];
+        var kickSubs = [];
+        var running = false;
+        var raf = 0;
+        var last = 0;
+
+        // audio graph (made on the first play: the browser allows it after a click)
+        var actx = null, srcNode = null, gainNode = null, analyser = null, freq = null;
+        var edges = [], top = new Float32Array(BANDS).fill(0.3);
+        var avgBass = 0, lastKick = 0;
+        var volume = 0.6, muted = false;
+        var liveSince = 0, livePeak = 0, dead = false;
+
+        // made-up beat (btw.bio demo beat)
+        var demoT = 0, demoLastKick = 0, demoNext = 0;
+
+        var applyGain = function () {
+            if (gainNode) gainNode.gain.value = muted ? 0 : volume;
+            else if (el) el.volume = muted ? 0 : volume;
+        };
+
+        var attach = function () {
+            if (analyser) return true;
+            if (!el) return false;
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            try {
+                actx = new AC();
+                srcNode = actx.createMediaElementSource(el);
+                gainNode = actx.createGain();
+                gainNode.gain.value = muted ? 0 : volume;
+                srcNode.connect(gainNode);
+                gainNode.connect(actx.destination);
+                analyser = actx.createAnalyser();
+                analyser.fftSize = 4096;
+                analyser.smoothingTimeConstant = 0.5;
+                // The element plays at full volume and the gain carries the listener's volume, so the analyser
+                // hears the whole track (same headroom as btw.bio's fullLevel).
+                analyser.maxDecibels = -16;
+                analyser.minDecibels = -88;
+                srcNode.connect(analyser);
+                freq = new Uint8Array(analyser.frequencyBinCount);
+                var binHz = actx.sampleRate / analyser.fftSize;
+                var lo = 40;
+                var hi = Math.min(16000, actx.sampleRate / 2 - 500);
+                edges = [];
+                for (var i = 0; i < BANDS; i++) {
+                    var a = Math.max(1, Math.floor((lo * Math.pow(hi / lo, i / BANDS)) / binHz));
+                    var b = Math.max(a + 1, Math.ceil((lo * Math.pow(hi / lo, (i + 1) / BANDS)) / binHz));
+                    edges.push([a, Math.min(b, freq.length)]);
+                }
+                el.volume = 1;
+                return true;
+            } catch (e) {
+                analyser = null;
+                return false;
+            }
+        };
+
+        var analyse = function (now, k) {
+            analyser.getByteFrequencyData(freq);
+            var kickE = 0, i, j;
+            for (i = 0; i < BANDS; i++) {
+                var e = edges[i];
+                var m = 0;
+                for (j = e[0]; j < e[1]; j++) if (freq[j] > m) m = freq[j];
+                var v = m / 255;
+                if (i >= 2 && i <= 10) kickE += v / 9;
+                if (v > livePeak) livePeak = v;
+                // Each band against its own loudest recent value (falls back slowly, never below a floor).
+                top[i] = Math.max(v, top[i] * Math.pow(0.9965, k), 0.28);
+                var n = Math.pow(clamp01((v - 0.15) / (top[i] - 0.15)), 2);
+                var cur = st.bands[i];
+                st.bands[i] = cur + (n - cur) * (n > cur ? Math.min(1, 0.6 * k) : Math.min(1, 0.13 * k));
+            }
+            if (kickE > 0.42 && kickE > avgBass * 1.16 + 0.02 && now - lastKick > 170) {
+                lastKick = now;
+                st.kickStrength = clamp01(0.45 + (kickE - avgBass) * 3.2);
+                st.kick = 1;
+                for (i = 0; i < kickSubs.length; i++) kickSubs[i](st.kickStrength, st);
+            }
+            avgBass = avgBass * Math.pow(0.92, k) + kickE * (1 - Math.pow(0.92, k));
+        };
+
+        var demoBeat = function (now, k) {
+            demoT += st.dt / 1000;
+            var hit = Math.max(0, 1 - (now - demoLastKick) / 320);
+            for (var i = 0; i < BANDS; i++) {
+                var x = i / BANDS;
+                var v = (0.24 + 0.14 * Math.sin(demoT * 1.6 + x * 9) + 0.09 * Math.sin(demoT * 2.7 - x * 17) + (1 - x) * 0.28 * hit) * (0.95 - x * 0.35);
+                st.bands[i] += (clamp01(v) - st.bands[i]) * Math.min(1, 0.3 * k);
+            }
+            if (now >= demoNext) {
+                demoNext = now + 700 + Math.random() * 300;
+                demoLastKick = now;
+                st.kickStrength = 0.5;
+                st.kick = 1;
+            }
+        };
+
+        var groups = function () {
+            var b = 0, m = 0, h = 0, i;
+            for (i = 0; i < 12; i++) b += st.bands[i];
+            for (i = 12; i < 32; i++) m += st.bands[i];
+            for (i = 32; i < BANDS; i++) h += st.bands[i];
+            st.bass = b / 12;
+            st.mid = m / 20;
+            st.high = h / 16;
+        };
+
+        var frame = function (now) {
+            raf = 0;
+            if (!running) return;
+            var dt = last ? Math.min(100, now - last) : 16;
+            last = now;
+            var k = dt / 16.67;
+            st.dt = dt;
+            st.time += dt / 1000;
+            var live = !!(st.playing && analyser && !dead);
+            if (live) {
+                analyse(now, k);
+                // A moment of playing decides whether the analyser really hears the track (CORS).
+                if (liveSince && now - liveSince > 1200) {
+                    if (livePeak < 0.03) { dead = true; live = false; }
+                    else st.live = true;
+                }
+            }
+            if (!live) {
+                st.live = false;
+                demoBeat(now, k);
+            }
+            st.kick *= Math.pow(0.86, k);
+            groups();
+            for (var i = 0; i < subs.length; i++) subs[i](st, now);
+            raf = window.requestAnimationFrame(frame);
+        };
+
+        return {
+            st: st,
+            start: function () {
+                if (running) return;
+                running = true;
+                last = 0;
+                raf = window.requestAnimationFrame(frame);
+            },
+            add: function (fn) { subs.push(fn); },
+            onKick: function (fn) { kickSubs.push(fn); },
+            audioStarted: function () {
+                st.playing = true;
+                st.live = false;
+                liveSince = performance.now();
+                livePeak = 0;
+                dead = false;
+                if (attach()) {
+                    if (actx.state === "suspended") actx.resume().catch(function () {});
+                }
+            },
+            audioStopped: function () {
+                st.playing = false;
+                st.live = false;
+                liveSince = 0;
+                livePeak = 0;
+            },
+            setVolume: function (v) { volume = clamp01(v); applyGain(); },
+            setMuted: function (m) { muted = !!m; applyGain(); },
+            getVolume: function () { return volume; },
+            isMuted: function () { return muted; }
+        };
+    }
+
     /* ---------- WebGL nebula (btw.bio page visualizer) ----------
-       Slow coloured smoke; the bass makes it brighter and folds it more, a kick lights it for a moment.
-       There is no audio here, so a calm made-up beat (the btw.bio demo beat) drives it. */
-    function initNebula() {
+       Slow coloured smoke; the bass makes it brighter and folds it more, a kick lights it for a moment. */
+    function initNebula(engine) {
         var canvas = $("viz-page");
         if (!canvas || reducedMotion) return null;
         var gl = null;
@@ -537,71 +731,573 @@
 
         var C1 = [30 / 255, 215 / 255, 96 / 255];   // --accent #1ed760
         var C2 = [88 / 255, 101 / 255, 242 / 255];  // --grad #5865f2
-        var KICK_STRENGTH = 0.45;
-        var active = false;
-        var phase = 0, fade = 0, last = 0, raf = 0;
-        var demoT = 0, lastKick = 0, demoNext = 0;
-        var bass = 0, mid = 0, high = 0, kick = 0;
+        var phase = 0, fade = 0, active = false;
 
-        var bandAt = function (x, hit) {
-            return (0.24 + 0.14 * Math.sin(demoT * 1.6 + x * 9) + 0.09 * Math.sin(demoT * 2.7 - x * 17) + (1 - x) * 0.28 * hit) * (0.95 - x * 0.35);
-        };
-
-        var frame = function (now) {
-            raf = 0;
+        engine.add(function (st) {
             if (lost) return;
-            var dt = last ? Math.min(100, now - last) : 16;
-            last = now;
-            var k = dt / 16.67;
-            demoT += dt / 1000;
-            var hit = Math.max(0, 1 - (now - lastKick) / 320);
-            if (now >= demoNext) {
-                demoNext = now + 700 + Math.random() * 300;
-                lastKick = now;
-                kick = 1;
-            }
-            var b = 0, m = 0, h = 0, i;
-            for (i = 0; i < 12; i++) b += bandAt((i + 0.5) / 48, hit);
-            for (i = 12; i < 32; i++) m += bandAt((i + 0.5) / 48, hit);
-            for (i = 32; i < 48; i++) h += bandAt((i + 0.5) / 48, hit);
-            var easeK = Math.min(1, 0.3 * k);
-            bass += (Math.max(0, Math.min(1, b / 12)) - bass) * easeK;
-            mid += (Math.max(0, Math.min(1, m / 20)) - mid) * easeK;
-            high += (Math.max(0, Math.min(1, h / 16)) - high) * easeK;
-            kick *= Math.pow(0.86, k);
-
+            var k = st.dt / 16.67;
             var want = active ? 1 : 0;
             fade += (want - fade) * (want > fade ? 0.04 : 0.05) * k;
-            phase = (phase + (dt / 1000) * (0.035 + mid * 0.09)) % 1000;
-
+            // Kept small, so the float stays precise after hours of play.
+            phase = (phase + (st.dt / 1000) * (0.035 + st.mid * 0.09)) % 1000;
             gl.uniform2f(u.r, canvas.width, canvas.height);
             gl.uniform1f(u.t, phase);
-            gl.uniform1f(u.bass, bass);
-            gl.uniform1f(u.mid, mid);
-            gl.uniform1f(u.high, high);
-            gl.uniform1f(u.kick, kick * KICK_STRENGTH);
+            gl.uniform1f(u.bass, st.bass);
+            gl.uniform1f(u.mid, st.mid);
+            gl.uniform1f(u.high, st.high);
+            gl.uniform1f(u.kick, st.kick * st.kickStrength);
             gl.uniform1f(u.fade, fade);
             gl.uniform3fv(u.c1, C1);
             gl.uniform3fv(u.c2, C2);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
             if (fade > 0.003) gl.drawArrays(gl.TRIANGLES, 0, 3);
-            if (active || fade > 0.003) raf = window.requestAnimationFrame(frame);
-            else last = 0;
-        };
-
-        document.addEventListener("visibilitychange", function () {
-            if (!document.hidden && active && !raf) { last = 0; raf = window.requestAnimationFrame(frame); }
         });
 
-        return {
-            start: function () {
-                if (active) return;
-                active = true;
-                last = 0;
-                raf = window.requestAnimationFrame(frame);
+        return { start: function () { active = true; } };
+    }
+
+    /* ---------- viz bars under the player (btw.bio barsStyle) ---------- */
+    function initVizStrip(engine) {
+        var canvas = $("viz-strip");
+        if (!canvas || reducedMotion) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var W = 0, H = 0;
+        var size = function () {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = canvas.clientWidth;
+            H = canvas.clientHeight;
+            canvas.width = Math.max(1, Math.floor(W * dpr));
+            canvas.height = Math.max(1, Math.floor(H * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        size();
+        window.addEventListener("resize", size);
+
+        var C1 = [30, 215, 96], C2 = [88, 101, 242];
+        var roundBar = function (x, y, w, h, r) {
+            if (ctx.roundRect) {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
+                ctx.fill();
+            } else ctx.fillRect(x, y, w, h);
+        };
+
+        engine.add(function (st) {
+            if (!W || !H) return;
+            ctx.clearRect(0, 0, W, H);
+            // Thin rounded bars from the middle out (bass in the middle, highs at the ends).
+            var half = Math.max(10, Math.min(40, Math.floor(W / 2 / 7)));
+            var v = new Array(half);
+            var i, j;
+            for (i = 0; i < half; i++) {
+                var x = (i / Math.max(1, half - 1)) * (st.bands.length - 1);
+                var a = Math.floor(x), b = Math.min(st.bands.length - 1, a + 1);
+                v[i] = st.bands[a] + (st.bands[b] - st.bands[a]) * (x - a);
+            }
+            // A light blur across neighbours, so the shape is round instead of spiky.
+            var c = v.slice();
+            for (j = 0; j < half; j++) v[j] = (c[Math.max(0, j - 1)] + c[j] * 2 + c[Math.min(half - 1, j + 1)]) / 4;
+            var gap = 3;
+            var bw = Math.max(2, W / 2 / half - gap);
+            for (var n = 0; n < half; n++) {
+                var val = v[n];
+                var bh = Math.max(3, val * (H - 2));
+                var t = n / half;
+                var r = Math.round(C2[0] + (C1[0] - C2[0]) * t);
+                var g = Math.round(C2[1] + (C1[1] - C2[1]) * t);
+                var bl = Math.round(C2[2] + (C1[2] - C2[2]) * t);
+                ctx.fillStyle = "rgba(" + r + "," + g + "," + bl + "," + (0.45 + val * 0.55).toFixed(3) + ")";
+                for (var side = -1; side <= 1; side += 2) {
+                    var px = W / 2 + side * (n * (bw + gap) + gap / 2) - (side < 0 ? bw : 0);
+                    roundBar(px, (H - bh) / 2, bw, bh, bw / 2);
+                }
+            }
+        });
+    }
+
+    /* ---------- card effect to the music: the light running around the card edge speeds up on loud parts ---------- */
+    function startCardBeat(engine, card, amount) {
+        if (reducedMotion || !card) return;
+        var a = Math.max(0, Math.min(10, Number(amount) || 0)) / 10;
+        if (!a) return;
+        var anim = null, rate = 1;
+        var find = function () {
+            if (anim && anim.playState !== "idle") return anim;
+            var fx = card.querySelector(".card-fx");
+            var list = fx && fx.getAnimations ? fx.getAnimations({ subtree: true }) : [];
+            anim = null;
+            for (var i = 0; i < list.length; i++) if (list[i].animationName === "cfx-turn") { anim = list[i]; break; }
+            return anim;
+        };
+        engine.add(function (st) {
+            var level = st.bass * 0.6 + st.mid * 0.4;
+            var target = st.live ? Math.max(0.3, Math.min(5, 1 + a * ((level - 0.35) * 2.6 + st.kick * st.kickStrength * 1.8))) : 1;
+            // Frame-rate independent easing: up quickly, down gently.
+            var k = st.dt / 16.67;
+            rate += (target - rate) * (1 - Math.pow(target > rate ? 0.7 : 0.92, k));
+            if (Math.abs(rate - 1) < 0.01 && !st.live) rate = 1;
+            var x = find();
+            if (x) x.playbackRate = Number(rate.toFixed(3));
+        });
+    }
+
+    /* ---------- the same light lines on every panel and widget (gentler) ---------- */
+    function startEdgeBeat(engine, amount) {
+        if (reducedMotion) return;
+        var a = Math.max(0, Math.min(10, Number(amount) || 0)) / 10;
+        if (!a) return;
+        var anims = [];
+        var at = -1e9;
+        var rate = 1;
+        engine.add(function (st, now) {
+            var level = st.bass * 0.6 + st.mid * 0.4;
+            var target = st.live ? Math.max(0.4, Math.min(3.5, 1 + a * ((level - 0.35) * 2.4 + st.kick * st.kickStrength * 1.6))) : 1;
+            var k = st.dt / 16.67;
+            rate += (target - rate) * (1 - Math.pow(target > rate ? 0.7 : 0.92, k));
+            if (Math.abs(rate - 1) < 0.01 && !st.live) rate = 1;
+            if (now - at > 1500) {
+                at = now;
+                anims = [];
+                var all = document.getAnimations ? document.getAnimations() : [];
+                for (var i = 0; i < all.length; i++) if (all[i].animationName === "wfx-turn") anims.push(all[i]);
+            }
+            for (var j = 0; j < anims.length; j++) anims[j].playbackRate = Number(rate.toFixed(3));
+        });
+    }
+
+    /* ---------- beat shake (btw.bio startBeatShake): on each kick the card jumps a few pixels and settles ---------- */
+    function startBeatShake(engine, el, sens) {
+        if (reducedMotion || !el) return;
+        var s = Math.max(1, Math.min(10, Number(sens) || 5));
+        var amp = 1.2 + s * 0.48, turnBy = 0.25 + s * 0.065, grow = 0.004 + s * 0.0012;
+        var SWAY_PX = 1 + s * 0.3, SWAY_DEG = 0.1 + s * 0.04, SWAY_ROUND = 6000 - s * 200;
+        var kick = 0, dir = [0, 0, 1], sway = 0, phase = 0, lastKick = 0, pulse = 0;
+
+        engine.onKick(function (strength) {
+            kick = Math.min(1, 0.45 + s * 0.03 + Math.max(0, strength - 0.45) * 1.4);
+            var ang = Math.random() * Math.PI * 2;
+            dir = [Math.cos(ang), Math.sin(ang), Math.random() < 0.5 ? -1 : 1];
+            lastKick = performance.now();
+        });
+
+        engine.add(function (st, now) {
+            kick *= st.live ? (0.84 + s * 0.006) : 0.8;
+            pulse += (Math.max(0, st.kick * st.kickStrength) * 1.6 - pulse) * 0.3;
+            phase = (phase + (st.dt / SWAY_ROUND) * Math.PI * 2) % (Math.PI * 2);
+            // Calm parts: with no kick for a moment the card drifts in a slow circle instead of freezing flat.
+            var calm = st.live && now - lastKick > 500;
+            sway += ((calm ? 1 : 0) - sway) * (calm ? 0.02 : 0.08);
+            if (kick < 0.01 && pulse < 0.01 && sway < 0.01) {
+                kick = 0;
+                sway = 0;
+                el.style.removeProperty("translate");
+                el.style.removeProperty("rotate");
+                el.style.removeProperty("scale");
+                return;
+            }
+            var sx = Math.sin(phase) * SWAY_PX * sway;
+            var sy = -Math.cos(phase) * SWAY_PX * sway;
+            el.style.setProperty("translate", (dir[0] * kick * amp + sx).toFixed(2) + "px " + (dir[1] * kick * amp + sy).toFixed(2) + "px");
+            el.style.setProperty("rotate", (dir[2] * kick * turnBy + Math.sin(phase) * SWAY_DEG * sway).toFixed(3) + "deg");
+            el.style.setProperty("scale", String((1 + kick * grow + Math.min(1, pulse) * s * 0.0008).toFixed(4)));
+        });
+    }
+
+    /* ---------- music: full tracks from Audius + LRCLIB lyrics ----------
+       Each entry streams the whole song from Audius (https://api.audius.co/v1/tracks/<id>/stream, CORS open, so the
+       analyser hears it). If a track is gone, the 30 s iTunes preview of the same song takes over. */
+    var PLAYLIST = [
+        { title: "HAVHAVHAV", artist: "Lvbel C5", audius: "5z41PqV", q: "Lvbel C5 HAVHAVHAV" },
+        { title: "ATM", artist: "Batuflex & Lvbel C5", audius: "wYvZ5", q: "Batuflex Lvbel C5 ATM" },
+        { title: "Geceler", artist: "Ezhel", audius: "7lxNg", q: "Ezhel Geceler" },
+        { title: "PAPARAZZI", artist: "UZI", audius: "jEaj1", q: "UZI PAPARAZZI" },
+        { title: "Hanımefendi", artist: "Motive", audius: "dGJk1j2", q: "Motive Hanımefendi" },
+        { title: "Vur", artist: "Blok3", audius: "KdE6orO", q: "Blok3 Vur" },
+        { title: "İmdat", artist: "Çakal", audius: "jl374", q: "Çakal İmdat" },
+        { title: "Antidepresan", artist: "Mert Demir & Mabel Matiz", audius: "g4N28W9", q: "Mert Demir Antidepresan" },
+        { title: "Galiba", artist: "Sagopa Kajmer", audius: "32oGk", q: "Sagopa Kajmer Galiba" },
+        { title: "TRALALA", artist: "manifest", audius: "wEpZz1", q: "manifest TRALALA" }
+    ];
+    var AUDIUS_APP = "SpotifyLyricsStatus";
+    var tracks = [];
+    var trackIndex = 0;
+    var draggingSeek = false;
+
+    function audiusStream(t) {
+        return "https://api.audius.co/v1/tracks/" + t.audius + "/stream?app_name=" + AUDIUS_APP;
+    }
+
+    function normText(s) {
+        return String(s || "").toLowerCase().replace(/\u0307/g, "").replace(/[^a-z0-9çğıöşü]+/g, " ").trim();
+    }
+    function tokensOf(s) { return normText(s).split(" ").filter(Boolean); }
+
+    /** The result whose artist and title match the wanted ones (the first hit is often another track). */
+    function pickResult(results, artist, track) {
+        var at = tokensOf(artist);
+        var tt = tokensOf(track);
+        var best = null;
+        for (var i = 0; i < results.length; i++) {
+            var p = results[i];
+            if (!p || !p.previewUrl) continue;
+            var a = normText(p.artistName);
+            var t = normText(p.trackName);
+            var artistHit = false;
+            for (var j = 0; j < at.length; j++) if (a.indexOf(at[j]) >= 0) { artistHit = true; break; }
+            var trackHit = t.indexOf(tt[0]) >= 0;
+            if (trackHit && tt.length > 1) {
+                for (var n = 0; n < tt.length; n++) if (t.indexOf(tt[n]) < 0) { trackHit = false; break; }
+            }
+            if (!artistHit || !trackHit) continue;
+            var score = (t === normText(track) ? 2 : 0) + (a === normText(artist) ? 1 : 0);
+            if (!best || score > best.score) best = { score: score, p: p };
+        }
+        return best ? best.p : null;
+    }
+
+    /** The 30 s iTunes preview of a song: only a fallback when the full track cannot be played. */
+    function resolvePreview(t) {
+        var key = "sls-trk:" + t.q;
+        try {
+            var cached = JSON.parse(window.localStorage.getItem(key) || "null");
+            if (cached && cached.preview && Date.now() - cached.at < 7 * 864e5) return Promise.resolve(cached);
+        } catch (e) { /* ignore */ }
+        var url = "https://itunes.apple.com/search?term=" + encodeURIComponent(t.q) + "&media=music&entity=song&limit=15&country=TR";
+        return fetch(url, { cache: "force-cache" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                var p = j && pickResult(j.results || [], t.artist, t.title);
+                if (!p) return null;
+                var out = { preview: p.previewUrl, art: p.artworkUrl100 ? p.artworkUrl100.replace("100x100bb", "300x300bb") : "", at: Date.now() };
+                try { window.localStorage.setItem(key, JSON.stringify(out)); } catch (e) { /* ignore */ }
+                return out;
+            })
+            .catch(function () { return null; });
+    }
+
+    /** Cover art of the full track (Audius artwork, cached a week). */
+    function loadArt(i) {
+        var t = tracks[i];
+        if (!t || t.art || t.artTried) return;
+        t.artTried = true;
+        var key = "sls-art:" + t.audius;
+        try {
+            var cached = window.localStorage.getItem(key);
+            if (cached) { t.art = cached; if (i === trackIndex) paintTrack(); return; }
+        } catch (e) { /* ignore */ }
+        fetch("https://api.audius.co/v1/tracks/" + t.audius + "?app_name=" + AUDIUS_APP)
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                var d = j && j.data;
+                var art = d && d.artwork && (d.artwork["480x480"] || d.artwork["1000x1000"] || d.artwork["150x150"]);
+                if (!art) return;
+                t.art = art;
+                try { window.localStorage.setItem(key, art); } catch (e) { /* ignore */ }
+                if (i === trackIndex) paintTrack();
+            })
+            .catch(function () { /* no art: the gradient note stays */ });
+    }
+
+    function fmtTime(sec) {
+        var s = Math.max(0, Math.floor(sec || 0));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    function paintTrack() {
+        var t = tracks[trackIndex];
+        if (!t) return;
+        var trackEl = $("mp-track"), artistEl = $("mp-artist");
+        if (trackEl) trackEl.textContent = t.title;
+        if (artistEl) artistEl.textContent = t.artist;
+        var cover = $("mp-cover"), note = document.querySelector("#mp-art .mp-note");
+        if (cover && t.art) {
+            if (cover.getAttribute("src") !== t.art) cover.src = t.art;
+            cover.hidden = false;
+            if (note) note.style.display = "none";
+        }
+        // The hero widget follows the playing track too.
+        var sub = $("spot-sub");
+        if (sub) sub.textContent = t.artist + " — " + t.title;
+        var spotCover = $("spot-cover"), spotNote = $("spot-note");
+        if (spotCover && t.art) {
+            if (spotCover.getAttribute("src") !== t.art) spotCover.src = t.art;
+            spotCover.hidden = false;
+            if (spotNote) spotNote.style.display = "none";
+        }
+        var rows = document.querySelectorAll("#track-list .track");
+        for (var i = 0; i < rows.length; i++) rows[i].classList.toggle("now", Number(rows[i].getAttribute("data-i")) === trackIndex);
+    }
+
+    function renderTracks() {
+        var list = $("track-list");
+        if (!list) return;
+        list.innerHTML = "";
+        PLAYLIST.forEach(function (entry, i) {
+            var t = tracks[i];
+            var li = document.createElement("li");
+            li.className = "panel track" + (i === trackIndex ? " now" : "");
+            li.setAttribute("data-i", String(i));
+            var btn = document.createElement("button");
+            btn.className = "track-btn";
+            btn.type = "button";
+            btn.setAttribute("aria-label", t.title + " — " + t.artist + " çal");
+            var num = document.createElement("span");
+            num.className = "track-num";
+            num.textContent = String(i + 1).padStart(2, "0");
+            var meta = document.createElement("span");
+            meta.className = "track-meta";
+            var b = document.createElement("b");
+            b.textContent = t.title;
+            var sp = document.createElement("span");
+            sp.textContent = t.artist;
+            meta.appendChild(b);
+            meta.appendChild(sp);
+            var eq = document.createElement("span");
+            eq.className = "track-eq";
+            eq.setAttribute("aria-hidden", "true");
+            eq.innerHTML = "<i></i><i></i><i></i>";
+            btn.appendChild(num);
+            btn.appendChild(meta);
+            btn.appendChild(eq);
+            btn.addEventListener("click", function () { goto(i, true); });
+            li.appendChild(btn);
+            list.appendChild(li);
+        });
+    }
+
+    /** The full track is gone: the 30 s iTunes preview of the same song takes over. */
+    function fallbackToPreview(i, play) {
+        var t = tracks[i];
+        if (!t) return;
+        t.dead = true;
+        if (t.preview) {
+            if (play && i === trackIndex) {
+                audio.src = t.preview;
+                audio.play().catch(function () {});
+            }
+            return;
+        }
+        if (t.resolving) return;
+        t.resolving = true;
+        resolvePreview(t).then(function (p) {
+            t.resolving = false;
+            if (!p) return;
+            t.preview = p.preview;
+            if (!t.art && p.art) { t.art = p.art; paintTrack(); }
+            if (i === trackIndex && play) {
+                audio.src = t.preview;
+                audio.play().catch(function () {});
+            }
+        });
+    }
+
+    function playTrack(i) {
+        var t = tracks[i];
+        if (!t || !audio) return;
+        trackIndex = i;
+        if (!t.dead) {
+            var src = audiusStream(t);
+            if (audio.src !== src) audio.src = src;
+        } else if (t.preview) {
+            if (audio.src !== t.preview) audio.src = t.preview;
+        } else {
+            paintTrack();
+            fallbackToPreview(i, true);
+            return;
+        }
+        paintTrack();
+        loadLyrics(t, i);
+        loadArt(i);
+        audio.play().catch(function () { /* autoplay blocked: the play button still works */ });
+    }
+
+    function goto(i, play) {
+        var n = tracks.length;
+        i = ((i % n) + n) % n;
+        if (play) playTrack(i);
+        else { trackIndex = i; paintTrack(); }
+    }
+
+    /** Called once the page opens (the enter click lets the browser start the sound). */
+    function startMusic() {
+        if (!audio) return;
+        playTrack(trackIndex);
+    }
+
+    function loadLyrics(t, index) {
+        var key = "sls-lyr:" + t.artist + "|" + t.title;
+        var cached = null;
+        try { cached = JSON.parse(window.localStorage.getItem(key) || "null"); } catch (e) { cached = null; }
+        if (cached) {
+            setLyricLines(cached.lines && cached.lines.length ? cached.lines : null);
+            return;
+        }
+        var url = "https://lrclib.net/api/search?artist_name=" + encodeURIComponent(t.artist) + "&track_name=" + encodeURIComponent(t.title);
+        fetch(url)
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (list) {
+                var lines = null;
+                if (Array.isArray(list)) {
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i] && list[i].plainLyrics) {
+                            lines = String(list[i].plainLyrics).split(/\r?\n/)
+                                .map(function (s) { return s.trim(); })
+                                .filter(function (s) { return s && !/^\[.*\]$/.test(s); })
+                                .slice(0, 80);
+                            break;
+                        }
+                    }
+                }
+                try { window.localStorage.setItem(key, JSON.stringify({ lines: lines || [] })); } catch (e) { /* ignore */ }
+                if (trackIndex === index) setLyricLines(lines);
+            })
+            .catch(function () { if (trackIndex === index) setLyricLines(null); });
+    }
+
+    function initPlayer(engine) {
+        if (!audio) return;
+        var mp = $("mp"), playBtn = $("mp-play"), seek = $("mp-seek"), cur = $("mp-cur"), dur = $("mp-dur");
+
+        // The list is ready at once: the full tracks stream straight from Audius.
+        tracks = PLAYLIST.map(function (e) {
+            return { title: e.title, artist: e.artist, audius: e.audius, q: e.q, art: "", preview: "", dead: false, artTried: false, resolving: false };
+        });
+        renderTracks();
+        paintTrack();
+        loadArt(0);
+        // Covers of the rest, a moment apart (one small request each).
+        var artChain = Promise.resolve();
+        tracks.forEach(function (_, i) {
+            if (i === 0) return;
+            artChain = artChain
+                .then(function () { return new Promise(function (r) { window.setTimeout(r, 220); }); })
+                .then(function () { loadArt(i); });
+        });
+
+        if (!mp || !playBtn) return;
+
+        var bar = { max: "", value: "", fill: "", cur: "", dur: "" };
+        var raf = 0;
+        var paint = function () {
+            var d = Number.isFinite(audio.duration) ? audio.duration : 0;
+            var pos = audio.currentTime || 0;
+            if (seek && !draggingSeek) {
+                var mx = String(Math.round(d * 10) / 10);
+                var vl = String(Math.round(pos * 10) / 10);
+                if (mx !== bar.max) seek.max = bar.max = mx;
+                if (vl !== bar.value) seek.value = bar.value = vl;
+            }
+            var fill = (d ? Math.round((pos / d) * 1000) / 10 : 0) + "%";
+            if (seek && fill !== bar.fill) seek.style.setProperty("--fill", (bar.fill = fill));
+            var p = fmtTime(pos), l = fmtTime(d);
+            if (cur && p !== bar.cur) cur.textContent = bar.cur = p;
+            if (dur && l !== bar.dur) dur.textContent = bar.dur = l;
+        };
+        var loop = function () { paint(); raf = window.requestAnimationFrame(loop); };
+        var run = function () {
+            window.cancelAnimationFrame(raf);
+            raf = 0;
+            if (!audio.paused) loop();
+            else paint();
+        };
+        var paintState = function () {
+            var playing = !audio.paused;
+            mp.classList.toggle("playing", playing);
+            playBtn.setAttribute("aria-label", playing ? "Duraklat" : "Çal");
+            run();
+        };
+
+        playBtn.addEventListener("click", function () {
+            if (audio.paused) audio.play().catch(function () {});
+            else audio.pause();
+        });
+        var prev = $("mp-prev"), next = $("mp-next");
+        if (prev) prev.addEventListener("click", function () { goto(trackIndex - 1, true); });
+        if (next) next.addEventListener("click", function () { goto(trackIndex + 1, true); });
+
+        if (seek) {
+            seek.addEventListener("pointerdown", function () { draggingSeek = true; });
+            seek.addEventListener("input", function () {
+                if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(Math.max(0, audio.duration - 0.05), Number(seek.value));
+                paint();
+            });
+            var release = function () { draggingSeek = false; paint(); };
+            seek.addEventListener("change", release);
+            seek.addEventListener("pointerup", release);
+            seek.addEventListener("pointercancel", release);
+        }
+
+        ["play", "pause", "ended"].forEach(function (ev) { audio.addEventListener(ev, paintState); });
+        ["loadedmetadata", "durationchange", "seeked"].forEach(function (ev) { audio.addEventListener(ev, paint); });
+        audio.addEventListener("timeupdate", function () { if (!raf) paint(); });
+
+        audio.addEventListener("play", function () { engine.audioStarted(); });
+        audio.addEventListener("pause", function () { engine.audioStopped(); });
+        audio.addEventListener("ended", function () { goto(trackIndex + 1, true); });
+        var lastErrorAt = 0;
+        audio.addEventListener("error", function () {
+            var now = Date.now();
+            if (now - lastErrorAt < 500) return;
+            lastErrorAt = now;
+            var t = tracks[trackIndex];
+            if (!t) return;
+            var curSrc = audio.currentSrc || audio.src || "";
+            if (!t.dead && curSrc.indexOf("audius.co") >= 0) {
+                // Full track unavailable: the 30 s iTunes preview takes over.
+                fallbackToPreview(trackIndex, true);
+                return;
+            }
+            // If the anonymous request is refused, retry plain: the sound plays and the analyser stays on the beat.
+            if (audio.getAttribute("crossorigin")) {
+                audio.removeAttribute("crossorigin");
+                var src = audio.src;
+                audio.src = src;
+                audio.play().catch(function () {});
+                return;
+            }
+            if (t.preview && curSrc !== t.preview) {
+                audio.src = t.preview;
+                audio.play().catch(function () {});
+            }
+        });
+        paintState();
+    }
+
+    /* ---------- sound pill (top-left, like btw.bio) ---------- */
+    function initSound(engine) {
+        var box = $("sound"), toggle = $("sound-toggle"), vol = $("sound-vol");
+        if (!box || !toggle || !audio) return;
+        var paint = function () {
+            var silent = audio.paused || engine.isMuted() || engine.getVolume() === 0;
+            box.classList.toggle("muted", silent);
+            toggle.setAttribute("aria-label", silent ? "Sesi aç" : "Sesi kapat");
+            if (vol) {
+                var v = String(Math.round(engine.getVolume() * 100));
+                if (vol.value !== v) vol.value = v;
+                vol.style.setProperty("--fill", v + "%");
             }
         };
+        toggle.addEventListener("click", function () {
+            if (audio.paused || engine.isMuted() || engine.getVolume() === 0) {
+                engine.setMuted(false);
+                if (engine.getVolume() === 0) engine.setVolume(0.6);
+                audio.play().catch(function () {});
+            } else engine.setMuted(true);
+            paint();
+        });
+        if (vol) {
+            vol.addEventListener("input", function () {
+                var v = Number(vol.value) / 100;
+                engine.setVolume(v);
+                engine.setMuted(v === 0);
+                if (v > 0 && audio.paused) audio.play().catch(function () {});
+                paint();
+            });
+        }
+        ["play", "pause", "volumechange"].forEach(function (ev) { audio.addEventListener(ev, paint); });
+        paint();
     }
 
     /* ---------- sections: dots, reveal, spring pop, smooth jumps ---------- */
@@ -870,7 +1566,7 @@
         var deg = 8;
         // The card always keeps a 3D transform and its own layer (removing it would drop the layer and snap text).
         var REST = "perspective(900px) rotateX(0deg) rotateY(0deg)";
-        card.style.setProperty("will-change", "transform");
+        card.style.setProperty("will-change", "transform, translate, rotate, scale");
         card.style.setProperty("transform", REST);
         var frame = 0;
         // Sections mode: the card tilts only while it is on screen.
@@ -910,8 +1606,10 @@
     }
 
     /* ---------- boot ---------- */
+    var engine = createEngine(audio);
+
     fillFingerprint();
-    startLyricAnimation();
+    initLyrics();
     loadActiveUsers();
     window.setInterval(loadActiveUsers, 60 * 1000);
     loadReleases();
@@ -920,10 +1618,17 @@
     cascadePull();
     initTilt();
     startTargetCursor();
-
-    var nebula = initNebula();
+    initPlayer(engine);
+    initSound(engine);
+    initVizStrip(engine);
+    var nebula = initNebula(engine);
+    startCardBeat(engine, $("card"), 8);
+    startEdgeBeat(engine, 6);
+    startBeatShake(engine, $("card"), 7);
     initEnter(function () {
         cascadePull();
+        engine.start();
         if (nebula) nebula.start();
+        startMusic();
     });
 })();
