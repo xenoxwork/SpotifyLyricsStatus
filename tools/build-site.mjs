@@ -7,6 +7,7 @@
  * Run after tools/sign-integrity.mjs: node tools/build-site.mjs
  */
 
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +36,10 @@ if (existsSync(appPath)) {
     if (updated !== source) writeFileSync(appPath, updated);
 }
 
-// index.html: the three fingerprint slots (placeholder or previous value)
+// Content hash of a file, so the page can bust the 10-minute GitHub Pages cache after every deploy.
+const hashOf = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8);
+
+// index.html: the three fingerprint slots (placeholder or previous value) + ?v=<hash> on app.js / style.css
 const htmlPath = join(docsDir, "index.html");
 if (existsSync(htmlPath)) {
     let html = readFileSync(htmlPath, "utf8");
@@ -43,6 +47,14 @@ if (existsSync(htmlPath)) {
         html = html.replace(new RegExp(`(id="${id}">)[^<]*(<)`), `$1${fingerprint}$2`);
     }
     html = html.replaceAll("INTEGRITY_FINGERPRINT", fingerprint);
+
+    const cssPath = join(docsDir, "style.css");
+    if (existsSync(cssPath)) {
+        html = html.replace(/href="style\.css(?:\?v=[0-9a-f]+)?"/, `href="style.css?v=${hashOf(cssPath)}"`);
+    }
+    if (existsSync(appPath)) {
+        html = html.replace(/src="app\.js(?:\?v=[0-9a-f]+)?"/, `src="app.js?v=${hashOf(appPath)}"`);
+    }
     writeFileSync(htmlPath, html);
 }
 

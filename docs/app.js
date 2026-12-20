@@ -1372,10 +1372,14 @@
             syncMusic();
         };
 
-        /** Arriving at the video: its sound is on by default and the page music steps aside (syncMusic).
-         *  If the browser refuses sound without a gesture, it falls back to muted autoplay. */
+        /** Arriving at the video: its sound is on by default and the page music steps aside at once.
+         *  If the browser refuses sound without a gesture, it falls back to muted autoplay (and the music returns). */
         var enterSection = function () {
             if (document.hidden || reducedMotion || body.classList.contains("locked")) return;
+            if (audio && !audio.paused) {
+                ducked = true;
+                audio.pause();
+            }
             setMuted(false);
             var p = video.play();
             if (p && p.catch) p.catch(function () {
