@@ -17,6 +17,7 @@ export interface StatusTemplateVars {
     lyrics?: string;
     original?: string;
     progress?: string;
+    prev?: string;
     next?: string;
     elapsed?: string;
     remaining?: string;
@@ -33,12 +34,28 @@ export function formatTemplate(template: string, vars: StatusTemplateVars): stri
         .replaceAll("{lyrics}", vars.lyrics ?? "")
         .replaceAll("{original}", vars.original ?? "")
         .replaceAll("{progress}", vars.progress ?? "")
+        .replaceAll("{prev}", vars.prev ?? "")
         .replaceAll("{next}", vars.next ?? "")
         .replaceAll("{elapsed}", vars.elapsed ?? "")
         .replaceAll("{remaining}", vars.remaining ?? "")
         .replaceAll("{title}", vars.title ?? "")
         .replaceAll("{artist}", vars.artist ?? "")
         .replaceAll("{album}", vars.album ?? "");
+}
+
+export type StatusPhase = "lyrics" | "intro" | "fallback";
+
+/**
+ * Which template a track should be showing at `positionMs`:
+ * - "lyrics":   a synced line is active,
+ * - "intro":    synced lyrics exist, the first line has not started yet and the track is still inside
+ *               the intro window (`introSeconds`),
+ * - "fallback": no synced line (no lyrics at all, or the intro window is over) → fallbackFormat / nothing.
+ */
+export function pickStatusPhase(hasSyncedLyrics: boolean, lineActive: boolean, positionMs: number, introSeconds: number): StatusPhase {
+    if (hasSyncedLyrics && lineActive) return "lyrics";
+    if (hasSyncedLyrics && Number.isFinite(positionMs) && introSeconds > 0 && positionMs < introSeconds * 1000) return "intro";
+    return "fallback";
 }
 
 /** Compact song progress bar, e.g. ▰▰▰▱▱▱▱▱ (8 blocks by default). Empty string when duration is unknown. */

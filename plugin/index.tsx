@@ -18,9 +18,10 @@ import { showToast, StreamerModeStore, useEffect, useState } from "@webpack/comm
 import { INTEGRITY, integrityPayload } from "./integrity";
 import { forgetLyrics, getLyrics, LyricsResult, peekCachedLyrics, prunePersistedLyrics } from "./lyrics";
 import { getLineAt, LyricLine } from "./lrc";
+import { decidePause } from "./pause";
 import { CurrentTrack, getCurrentTrack } from "./spotify";
 import { CustomStatusValue, readCustomStatus, writeCustomStatus } from "./status";
-import { formatClock, formatProgress, formatTemplate, MAX_STATUS_LENGTH, normalizeStatusText, pickChunk, splitIntoChunks } from "./text";
+import { formatClock, formatProgress, formatTemplate, MAX_STATUS_LENGTH, normalizeStatusText, pickChunk, pickStatusPhase, splitIntoChunks } from "./text";
 import { getCachedTranslation, requestTranslation } from "./translate";
 import { applyUpdate, checkForUpdate, relaunchDiscord, UpdateCheck } from "./updater";
 
@@ -28,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.5.1";
+export const PLUGIN_VERSION = "1.6.0";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -96,7 +97,7 @@ const PERSIST_KEY = "SpotifyLyricsStatus_state_v1";
 export const settings = definePluginSettings({
     statusFormat: {
         type: OptionType.STRING,
-        description: "Çalınan satır için durum şablonu. Değişkenler: {lyrics}, {original}, {progress}, {next}, {title}, {artist}, {album}",
+        description: "Çalınan satır için durum şablonu. Değişkenler: {lyrics}, {original}, {progress}, {prev}, {next}, {elapsed}, {remaining}, {title}, {artist}, {album}",
         default: "{lyrics}",
         placeholder: "{lyrics}",
     },
@@ -118,6 +119,19 @@ export const settings = definePluginSettings({
         description: "Senkron söz bulunamadığında gösterilecek şablon. Boş = şarkı adı vb. yazma, kullanıcının kendi durumunu koru",
         default: "",
         placeholder: "🎵 {title} — {artist}",
+    },
+    introFormat: {
+        type: OptionType.STRING,
+        description: "Şarkının başında, ilk söz satırı başlayana kadar gösterilecek şablon (en fazla introSeconds saniye). Boş = kapalı",
+        default: "",
+        placeholder: "🎵 {title} — {artist}",
+    },
+    introSeconds: {
+        type: OptionType.SLIDER,
+        description: "Intro şablonunun gösterileceği en fazla süre (saniye). İlk söz satırı başlayınca hemen durur",
+        markers: [3, 5, 8, 10, 15, 20, 30, 45, 60],
+        default: 10,
+        stickToMarkers: true,
     },
     emoji: {
         type: OptionType.STRING,
@@ -148,6 +162,13 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: "Müzik duraklatılınca önceki durumuna geri dön",
         default: true,
+    },
+    pauseGraceSec: {
+        type: OptionType.SLIDER,
+        description: "Duraklama toleransı (saniye): müzik bu kadar kısa süre duraklarsa durum değişmez (kısa duraklamada/şarkı arasında titremez). 0 = hemen geri dön",
+        markers: [0, 1, 2, 3, 5, 8, 10, 15, 20, 30],
+        default: 3,
+        stickToMarkers: true,
     },
     restoreOnStop: {
         type: OptionType.BOOLEAN,
@@ -223,6 +244,8 @@ interface RuntimeState {
     lyricsFailedAt: number;
     /** Track for which the user changed their status by hand; we stay quiet until it changes. */
     manualPauseTrackId: string | null;
+    /** When the current pause was first noticed (0 while the track is playing). */
+    pausedSince: number;
     /** When the status first differed from what we wrote, used to confirm a manual edit. */
     manualMismatchSince: number;
     /** Consecutive times the status snapped back to a value that is not ours. */
@@ -251,6 +274,7 @@ function createInitialState(): RuntimeState {
         lyricsToken: 0,
         lyricsFailedAt: 0,
         manualPauseTrackId: null,
+        pausedSince: 0,
         manualMismatchSince: 0,
         revertCount: 0,
         writing: false,
@@ -345,6 +369,7 @@ function takeToken(now: number): boolean {
 
 interface ExtraTemplateVars {
     progress?: string;
+    prev?: string;
     next?: string;
     elapsed?: string;
     remaining?: string;
@@ -355,6 +380,7 @@ function buildText(template: string, track: CurrentTrack, lyricsText?: string, o
         lyrics: lyricsText ?? "",
         original: originalText ?? lyricsText ?? "",
         progress: extra?.progress ?? "",
+        prev: extra?.prev ?? "",
         next: extra?.next ?? "",
         elapsed: extra?.elapsed ?? "",
         remaining: extra?.remaining ?? "",
@@ -415,9 +441,11 @@ function buildLineText(template: string, track: CurrentTrack, line: LyricLine, l
     }
 
     const index = lyrics.lines.indexOf(line);
+    const prevLine = index > 0 ? lyrics.lines[index - 1] : undefined;
     const nextLine = lyrics.lines[index + 1];
     const extra: ExtraTemplateVars = {
         progress: formatProgress(track.positionMs, track.durationMs),
+        prev: prevLine?.text ?? "",
         next: nextLine?.text ?? "",
         elapsed: formatClock(track.positionMs),
         remaining: "-" + formatClock(Math.max(0, track.durationMs - track.positionMs)),
@@ -429,6 +457,7 @@ function buildLineText(template: string, track: CurrentTrack, line: LyricLine, l
         lyrics: "",
         original,
         progress: extra.progress,
+        prev: extra.prev,
         next: extra.next,
         elapsed: extra.elapsed,
         remaining: extra.remaining,
@@ -447,27 +476,46 @@ function buildLineText(template: string, track: CurrentTrack, line: LyricLine, l
     return buildText(template, track, chunk, original, extra);
 }
 
+function getIntroSeconds(): number {
+    const value = Number(settings.store.introSeconds);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function getPauseGraceMs(): number {
+    const value = Number(settings.store.pauseGraceSec);
+    return Number.isFinite(value) && value > 0 ? value * 1000 : 0;
+}
+
 function desiredStatusText(track: CurrentTrack): string | null {
     const lyrics = state.lyricsForTrackId === track.id ? state.lyrics : null;
     const lyricPositionMs = track.positionMs + getSyncOffsetMs();
+    const hasLines = !!lyrics?.lines.length;
+    const line = hasLines ? getLineAt(lyrics!.lines, lyricPositionMs) : null;
+    const phase = pickStatusPhase(hasLines, !!line, track.positionMs, getIntroSeconds());
+    const extra: ExtraTemplateVars = {
+        progress: formatProgress(track.positionMs, track.durationMs),
+        elapsed: formatClock(track.positionMs),
+        remaining: "-" + formatClock(Math.max(0, track.durationMs - track.positionMs)),
+    };
 
-    if (lyrics?.lines.length) {
-        const line = getLineAt(lyrics.lines, lyricPositionMs);
-        if (line) {
-            const text = buildLineText(settings.store.statusFormat || "{lyrics}", track, line, lyrics, lyricPositionMs);
+    if (phase === "lyrics" && line) {
+        const text = buildLineText(settings.store.statusFormat || "{lyrics}", track, line, lyrics!, lyricPositionMs);
+        if (text) return text;
+    }
+
+    // Before the first lyric line: the "now playing" intro template, if one is set and still inside its window.
+    if (phase === "intro") {
+        const introTemplate = settings.store.introFormat?.trim();
+        if (introTemplate) {
+            const text = buildText(introTemplate, track, undefined, undefined, extra);
             if (text) return text;
         }
-        // Before the first lyric line (intro): fall through to the fallback template.
     }
 
     const fallbackTemplate = settings.store.fallbackFormat?.trim();
     if (!fallbackTemplate) return null;
 
-    return buildText(fallbackTemplate, track, undefined, undefined, {
-        progress: formatProgress(track.positionMs, track.durationMs),
-        elapsed: formatClock(track.positionMs),
-        remaining: "-" + formatClock(Math.max(0, track.durationMs - track.positionMs)),
-    }) || null;
+    return buildText(fallbackTemplate, track, undefined, undefined, extra) || null;
 }
 
 function capturePreviousStatus() {
@@ -606,10 +654,19 @@ function isManualChange(track: CurrentTrack): boolean {
     return true;
 }
 
-function handleNoPlayback() {
-    if (state.activeTrackId === null) return;
+function handleNoPlayback(immediate = false) {
+    if (state.activeTrackId === null) {
+        state.pausedSince = 0;
+        return;
+    }
+
+    // Pause grace: a short pause (seek, ad, the gap between two songs) keeps the lyric on screen.
+    const { decision, since } = decidePause(state.pausedSince, Date.now(), immediate ? 0 : getPauseGraceMs());
+    state.pausedSince = since;
+    if (decision === "wait") return;
 
     log("Playback stopped or paused");
+    state.pausedSince = 0;
     state.activeTrackId = null;
     state.lyrics = null;
     state.lyricsForTrackId = null;
@@ -664,9 +721,9 @@ function isFinished(track: CurrentTrack): boolean {
 function tick() {
     if (state.loading) return;
 
-    // Streamer mode: don't leak what the user is listening to.
+    // Streamer mode: don't leak what the user is listening to (restores at once, no pause grace).
     if (settings.store.pauseInStreamerMode && StreamerModeStore.enabled) {
-        handleNoPlayback();
+        handleNoPlayback(true);
         return;
     }
 
@@ -678,6 +735,7 @@ function tick() {
         return;
     }
 
+    state.pausedSince = 0;
     if (track.id !== state.activeTrackId) onTrackChange(track);
 
     // A transient lyrics failure is retried while the same track keeps playing.
@@ -699,7 +757,13 @@ function tick() {
     }
 
     const desired = desiredStatusText(track);
-    if (desired === null || desired === state.lastWrittenText) return;
+    if (desired === null) {
+        // Nothing to show right now (e.g. the intro template ran out before the first lyric line):
+        // hand the user's own status back instead of leaving the intro line up until the lyrics start.
+        if (state.lastWrittenText !== null) releaseWrittenStatus();
+        return;
+    }
+    if (desired === state.lastWrittenText) return;
 
     if (isManualChange(track)) return;
     if (!takeToken(Date.now())) return;

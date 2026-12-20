@@ -70,7 +70,7 @@
           </div>
           <div class="badges">
             <span class="badge-pill b-green">Vencord userplugin</span>
-            <span class="badge-pill" id="hero-version">v1.5.1</span>
+            <span class="badge-pill" id="hero-version">v1.6.0</span>
             <span class="badge-pill">Ed25519 imzalı</span>
             <span class="badge-pill">GPL-3.0</span>
           </div>
@@ -216,7 +216,7 @@
         </div>
         <div class="panel stat">
           <span class="stat-label">İmza</span>
-          <span class="stat-value stat-mono" id="stat-fp">E78AD558C8E431F4</span>
+          <span class="stat-value stat-mono" id="stat-fp">769F70542D4BC0B3</span>
           <span class="stat-hint">Ed25519 parmak izi</span>
         </div>
       </div>
@@ -271,6 +271,16 @@
           <h3>İmzalı uzak güncelleme</h3>
           <p>GitHub'daki <code>update.json</code> saatte bir kontrol edilir; yalnızca yapımcının Ed25519 imzası doğrulanırsa kurulur. Sürüm, dosya hash'leri, notlar ve yazar bilgisi imza kapsamındadır.</p>
         </article>
+        <article class="panel fcard fcard-wide">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/><path d="M2 9h2M2 13h2"/></svg></span>
+          <h3>Intro şarkı şeridi</h3>
+          <p><code>introFormat</code> + <code>introSeconds</code>: sözler başlamadan önce (şarkının girişinde) istediğin şablon görünür — örn. <code>🎵 {title} — {artist}</code>. İlk söz satırı başlayınca hemen durur; süre dolunca <code>fallbackFormat</code>'a (o da boşsa kendi durumuna) döner.</p>
+        </article>
+        <article class="panel fcard fcard-wide">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/><path d="M4 9h4M4 15h4M16 9h4M16 15h4"/></svg></span>
+          <h3>Duraklama toleransı</h3>
+          <p><code>pauseGraceSec</code> (varsayılan 3 sn): müzik kısa süre duraklayınca (seek, reklam, iki şarkı arası) durum hemen değişmez, satır ekranda kalır. Duraklama sürerse önceki durumuna döner; yayıncı modu bu süreyi beklemeden anında temizler.</p>
+        </article>
       </div>
     </div>
   </section>
@@ -297,6 +307,15 @@
           <h3>Durum yazımı</h3>
           <p>Discord'un kendi <code>status.customStatus</code> ayarı güncellenir; presence'ı Discord istemcisi yayınlar. Plugin kendi başına Discord'a istek atmaz.</p>
         </article>
+      </div>
+      <div class="psec-grid grid-1 tpl-grid">
+        <div class="panel tpl">
+          <p class="tpl-title">Şablon değişkenleri</p>
+          <div class="tpl-chips">
+            <code>{lyrics}</code><code>{original}</code><code>{prev}</code><code>{next}</code><code>{progress}</code><code>{elapsed}</code><code>{remaining}</code><code>{title}</code><code>{artist}</code><code>{album}</code>
+          </div>
+          <p class="tpl-note">Örn: <code>{progress} {lyrics}</code> · <code>{prev} → {lyrics}</code> · <code>♪ {lyrics} — {artist}</code></p>
+        </div>
       </div>
     </div>
   </section>
@@ -342,7 +361,7 @@
         <article class="panel scard">
           <h3>Ed25519 imzası</h3>
           <p><code>plugin/integrity.ts</code> içindeki manifesto; yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sını imzalar. Plugin açılışta WebCrypto ile doğrular, ayarlarda <b>“İmza: kutsalxenox ✓”</b> gösterir.</p>
-          <p class="fp">Parmak izi: <code id="fp-inline">E78AD558C8E431F4</code></p>
+          <p class="fp">Parmak izi: <code id="fp-inline">769F70542D4BC0B3</code></p>
         </article>
         <article class="panel scard">
           <h3>İmzalı güncelleme</h3>
@@ -386,11 +405,13 @@
         <details class="panel"><summary>Bluetooth kulaklıkta sözler erken geliyor.</summary><p><code>syncOffsetMs</code> ayarını <code>+200…+400</code> yap.</p></details>
         <details class="panel"><summary>Vencord güncellenince plugin silinir mi?</summary><p>Kurulum scripti otomatik güncellemeyi kapatır. Discord güncellemesinden sonra <code>install.ps1 -UpdateVencord -RestartDiscord</code> çalıştır.</p></details>
         <details class="panel"><summary>“Şu an aktif” sayısı nedir?</summary><p>Plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site içinde bulunduğumuz 10 dakikalık dilimin sayısını gösterir; dilim henüz boşsa bir önceki dilime bakar — böylece tek cihaz iki kez sayılmaz. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
+        <details class="panel"><summary>Şarkı başlarken sözlerden önce ne gösterebilirim?</summary><p><code>introFormat</code> ayarına örn. <code>🎵 {title} — {artist}</code> yaz; ilk söz satırı başlayana kadar (en fazla <code>introSeconds</code> saniye) bu şablon görünür. Süre dolunca <code>fallbackFormat</code>'a, o da boşsa kendi durumuna döner.</p></details>
+        <details class="panel"><summary>Müziği kısa süre duraklatınca durum neden değişmiyor?</summary><p><code>pauseGraceSec</code> (varsayılan 3 sn) kısa duraklamalarda durumun titremesini engeller: seek, reklam ya da iki şarkı arasındaki boşlukta satır ekranda kalır. Duraklama bu süreyi geçerse önceki durumun geri gelir; <code>0</code> yaparsan hemen döner. Yayıncı modu bu süreyi beklemeden anında temizler.</p></details>
       </div>
       <footer class="footer">
         <div class="footer-row">
           <span>© 2026 <b>kutsalxenox</b> · SpotifyLyricsStatus · GPL-3.0-or-later</span>
-          <span class="footer-fp">Ed25519 <code id="fp-footer">E78AD558C8E431F4</code></span>
+          <span class="footer-fp">Ed25519 <code id="fp-footer">769F70542D4BC0B3</code></span>
           <a href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">github.com/xenoxwork/SpotifyLyricsStatus</a>
         </div>
       </footer>

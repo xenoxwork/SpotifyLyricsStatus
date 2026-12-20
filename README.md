@@ -25,9 +25,11 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 - **Senkron söz kaynakları** — önce [LRCLIB](https://lrclib.net) (tam eşleşme → başlık temizleme → puanlı arama → `q` araması), yoksa [Lyrica](https://lyrica.thororen.com) yedeği.
 - **Kalıcı önbellek** — sözler IndexedDB'de saklanır (bulunan 30 gün, bulunamayan 12 saat); aynı şarkı tekrar çalınca anında gelir.
 - **Önceki durumun korunması** — şarkı değişince / duraklatınca / plugin kapanınca önceki durumun geri yüklenir; elle yazdığın durum ezilmez; Discord ayarı geri alırsa plugin satırı tekrar yazar.
+- **Duraklama toleransı** — `pauseGraceSec` (varsayılan 3 sn): kısa duraklamada (seek, reklam, şarkı arası) durum titremez, satır ekranda kalır; süre dolarsa önceki duruma dönülür.
+- **Intro şarkı şeridi** — `introFormat` + `introSeconds`: ilk söz satırı başlayana kadar şarkı adı/sanatçı (veya istediğin şablon) görünür.
 - **Çökme kurtarma** — Discord çökerse/force-kill edilirse sonraki açılışta ekranda kalan satırın plugin'e ait olduğu anlaşılır, senin gerçek durumun geri yüklenir.
 - **Uzun satır kaydırma** — 128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.
-- **Şablon değişkenleri** — `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`), `{title}`, `{artist}`, `{album}`.
+- **Şablon değişkenleri** — `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{prev}` (önceki satır), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`), `{title}`, `{artist}`, `{album}`.
 - **Senkron kalibrasyonu** — `syncOffsetMs` ile Bluetooth/gecikmeli sese göre sözleri öne/arkaya kaydırma.
 - **Satır çevirisi (isteğe bağlı)** — `translateTo` (örn. `tr`) ile her satır çevrilir; sıradaki 5 satır önceden çevrilir, `{lyrics}` / `{original}` şablon değişkenleri vardır.
 - **Yayıncı modu koruması** — yayıncı modu açıkken duruma dokunulmaz.
@@ -117,15 +119,18 @@ Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → diş
 
 | Ayar | Varsayılan | Açıklama |
 |---|---|---|
-| `statusFormat` | `{lyrics}` | Çalınan satır için şablon. Değişkenler: `{lyrics}`, `{original}`, `{progress}`, `{next}`, `{elapsed}`, `{remaining}`, `{title}`, `{artist}`, `{album}`. Örn: `♪ {lyrics}` veya `{progress} {lyrics}` |
+| `statusFormat` | `{lyrics}` | Çalınan satır için şablon. Değişkenler: `{lyrics}`, `{original}`, `{progress}`, `{prev}`, `{next}`, `{elapsed}`, `{remaining}`, `{title}`, `{artist}`, `{album}`. Örn: `♪ {lyrics}` veya `{progress} {lyrics}` |
 | `syncOffsetMs` | `0` | Söz senkron kayması (ms, −1000…+1000). Bluetooth kulaklıkta ses gecikirse `+200…+400`; söz erken geliyorsa negatif |
 | `translateTo` | *(boş)* | Sözleri bu dile çevir (boş = kapalı). Örn: `tr`, `en`, `de`. `{lyrics}` = çeviri, `{original}` = orijinal |
 | `fallbackFormat` | *(boş)* | Senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazılmaz, kendi durumun korunur. İstersen `🎵 {title} — {artist}` |
+| `introFormat` | *(boş)* | İlk söz satırı başlayana kadar gösterilecek şablon (en fazla `introSeconds` sn). Boş = kapalı. Örn: `🎵 {title} — {artist}` |
+| `introSeconds` | `10` | Intro şablonunun en fazla gösterileceği süre (3–60 sn). İlk söz satırı başlayınca hemen durur |
 | `emoji` | *(boş)* | Durumun yanına eklenecek tek Unicode emoji (örn. `🎵`) |
 | `scrollLongLines` | açık | 128 karakteri aşan satırları kırpmak yerine satır süresi boyunca parça parça kaydırır |
 | `minUpdateIntervalSec` | `1` | İki durum güncellemesi arasındaki en kısa süre (1–30 sn). `1` = her söz satırında anında güncelle |
 | `maxUpdatesPerMinute` | `30` | Dakikada en fazla durum yazımı (6–60, güvenlik tavanı). Discord hız sınırına takılmamak için |
 | `restoreOnPause` | açık | Müzik duraklatılınca önceki duruma dön |
+| `pauseGraceSec` | `3` | Duraklama toleransı (0–30 sn): müzik bu kadar kısa süre duraklarsa durum değişmez. `0` = hemen dön |
 | `restoreOnStop` | açık | Plugin kapatılınca önceki duruma dön |
 | `respectManualStatus` | açık | Durumu elle değiştirirsen bir sonraki şarkıya kadar bekle |
 | `pauseInStreamerMode` | açık | Yayıncı modu açıkken duruma dokunma |
@@ -291,15 +296,17 @@ vencord-spotify-lyrics-status/
 │   ├── spotify.ts           # çalan şarkı + konum (SpotifyControls store, yedek: presence)
 │   ├── lyrics.ts            # LRCLIB (tam eşleşme → puanlı arama) + Lyrica yedeği + kalıcı önbellek
 │   ├── lrc.ts               # LRC ayrıştırıcı, Lyrica satır eşleme, satır zamanı bulma (saf)
-│   ├── text.ts              # şablon, kırpma, parçalama, başlık temizleme (saf)
+│   ├── text.ts              # şablon, kırpma, parçalama, başlık temizleme, durum evresi (saf)
+│   ├── pause.ts             # duraklama toleransı kararı (saf)
 │   ├── status.ts            # Discord custom status ayarını okuma/yazma
 │   ├── translate.ts         # satır çevirisi + bellek/IndexedDB önbelleği
 │   ├── integrity.ts         # imzalı yapımcı manifestosu (otomatik üretilir)
 │   ├── updateCore.ts        # uzak güncelleme manifestosu doğrulama (Ed25519)
 │   ├── updater.ts           # güncelleme istemcisi (renderer sarmalayıcı)
 │   └── native.ts            # ana süreçte LRCLIB/Lyrica/çeviri/güncelleme istekleri + CSP izinleri
-├── tests/                   # saf modüller için Node testleri (43 test)
+├── tests/                   # saf modüller için Node testleri (51 test)
 │   ├── lrc.test.mjs
+│   ├── pause.test.mjs
 │   ├── text.test.mjs
 │   └── update.test.mjs
 ├── tools/
@@ -323,10 +330,10 @@ vencord-spotify-lyrics-status/
 Saf mantık testleri:
 
 ```powershell
-node --test tests\lrc.test.mjs tests\text.test.mjs tests\update.test.mjs
+node --test tests\lrc.test.mjs tests\pause.test.mjs tests\text.test.mjs tests\update.test.mjs
 ```
 
-Son çalıştırma: **43 test, 43 geçti**.
+Son çalıştırma: **51 test, 51 geçti**.
 
 ### Yapımcı imzası (integrity)
 

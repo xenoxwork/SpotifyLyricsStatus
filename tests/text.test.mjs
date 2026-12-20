@@ -9,6 +9,7 @@ import {
     MAX_STATUS_LENGTH,
     normalizeStatusText,
     pickChunk,
+    pickStatusPhase,
     splitIntoChunks,
 } from "../plugin/text.ts";
 
@@ -181,4 +182,32 @@ test("formatClock renders m:ss", () => {
     assert.equal(formatClock(359_999), "5:59");
     assert.equal(formatClock(-1), "0:00");
     assert.equal(formatClock(Number.NaN), "0:00");
+});
+
+test("formatTemplate supports the {prev} placeholder", () => {
+    assert.equal(
+        formatTemplate("{prev} → {lyrics}", { prev: "previous line", lyrics: "current line" }),
+        "previous line → current line"
+    );
+    assert.equal(formatTemplate("[{prev}] {lyrics}", { lyrics: "current line" }), "[] current line");
+});
+
+test("pickStatusPhase: lyrics wins while a synced line is active", () => {
+    assert.equal(pickStatusPhase(true, true, 45_000, 10), "lyrics");
+    // The intro window does not matter once a line is active.
+    assert.equal(pickStatusPhase(true, true, 5_000, 10), "lyrics");
+});
+
+test("pickStatusPhase: intro while lyrics exist but the first line has not started", () => {
+    assert.equal(pickStatusPhase(true, false, 0, 10), "intro");
+    assert.equal(pickStatusPhase(true, false, 9_999, 10), "intro");
+});
+
+test("pickStatusPhase: fallback after the intro window, without lyrics or with intro off", () => {
+    assert.equal(pickStatusPhase(true, false, 10_000, 10), "fallback");
+    assert.equal(pickStatusPhase(true, false, 60_000, 10), "fallback");
+    assert.equal(pickStatusPhase(true, false, 2_000, 0), "fallback");
+    assert.equal(pickStatusPhase(false, false, 2_000, 10), "fallback");
+    assert.equal(pickStatusPhase(false, true, 2_000, 10), "fallback");
+    assert.equal(pickStatusPhase(true, false, Number.NaN, 10), "fallback");
 });

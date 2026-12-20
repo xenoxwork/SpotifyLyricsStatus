@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 — 2026-12-20
+
+- **Intro şarkı şeridi (`introFormat` + `introSeconds`)**: sözler başlamadan önce (şarkının girişinde) istediğin şablon görünür — örn. `🎵 {title} — {artist}`. İlk söz satırı başlayınca hemen durur; `introSeconds` dolunca `fallbackFormat`'a (o da boşsa kullanıcının kendi durumuna) döner.
+- **Duraklama toleransı (`pauseGraceSec`, varsayılan 3 sn)**: müzik kısa süre duraklayınca (seek, reklam, iki şarkı arası) durum hemen değişmez, satır ekranda kalır; süre dolarsa önceki duruma dönülür. Yayıncı modu bu süreyi beklemeden anında temizler.
+- **Yeni şablon değişkeni `{prev}`**: bir önceki söz satırı (`{next}` gibi).
+- 51 test (8 yeni: `{prev}`, `pickStatusPhase`, `decidePause`).
+
 ## 1.5.1 — 2026-12-20
 
 - **Sayaç çift sayım koruması:** sayaç servisi bazen artırmayı yapıp hata (500) döndürüyor; plugin artık dilimi istekten **önce** "kullanıldı" olarak işaretliyor → dilim başına en fazla bir ping, tek cihaz asla iki kez sayılmaz.
