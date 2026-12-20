@@ -12,12 +12,15 @@ Vencord userplugin · Windows · Discord masaüstü
 [![İndirme](https://img.shields.io/github/downloads/xenoxwork/SpotifyLyricsStatus/total?style=for-the-badge&label=indirme&color=1ed760&labelColor=0b0b10)](https://github.com/xenoxwork/SpotifyLyricsStatus/releases)
 
 [![Son sürümü indir](https://img.shields.io/badge/%E2%AC%87%20son%20s%C3%BCr%C3%BCm%C3%BC%20indir-1ed760?style=for-the-badge&labelColor=0b0b10)](https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest)
+[![Demoyu izle](https://img.shields.io/badge/%E2%96%B6%20demoyu%20izle-1ed760?style=for-the-badge&labelColor=0b0b10)](https://xenoxwork.github.io/SpotifyLyricsStatus/#sec-1)
 [![Siteyi aç](https://img.shields.io/badge/siteyi%20a%C3%A7-5865f2?style=for-the-badge&labelColor=0b0b10)](https://xenoxwork.github.io/SpotifyLyricsStatus/)
 [![Değişiklikler](https://img.shields.io/badge/de%C4%9Fi%C5%9Fiklikler-CHANGELOG.md-6b7280?style=for-the-badge&labelColor=0b0b10)](CHANGELOG.md)
 
 <a href="https://xenoxwork.github.io/SpotifyLyricsStatus/">
   <img src="assets/preview.png" alt="SpotifyLyricsStatus önizleme" width="860">
 </a>
+
+<sub>▶ <a href="https://xenoxwork.github.io/SpotifyLyricsStatus/#sec-1">Demo videosu</a> — Discord ve Spotify sözleri yan yana, durum satır satır değişirken (30 sn)</sub>
 
 </div>
 

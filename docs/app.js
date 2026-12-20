@@ -1330,6 +1330,51 @@
         paint();
     }
 
+    /* ---------- demo video: plays muted while it is on screen, sound on demand ---------- */
+    function initDemoVideo() {
+        var video = $("demo-video");
+        if (!video) return;
+        var box = $("demo");
+        var soundBtn = $("demo-sound");
+
+        var play = function () {
+            var p = video.play();
+            if (p && p.catch) p.catch(function () { /* autoplay blocked until the first click */ });
+        };
+
+        if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        if (!document.hidden && !reducedMotion) play();
+                    } else {
+                        video.pause();
+                    }
+                });
+            }, { threshold: 0.35 }).observe(video);
+        } else if (!reducedMotion) {
+            play();
+        }
+
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) video.pause();
+        });
+
+        video.addEventListener("click", function () {
+            if (video.paused) play();
+            else video.pause();
+        });
+
+        if (soundBtn) {
+            soundBtn.addEventListener("click", function () {
+                video.muted = !video.muted;
+                if (box) box.classList.toggle("sound-on", !video.muted);
+                soundBtn.setAttribute("aria-label", video.muted ? "Demoya sesi aç" : "Demoyu sessize al");
+                if (video.paused) play();
+            });
+        }
+    }
+
     /* ---------- sections: dots, reveal, spring pop, smooth jumps ---------- */
     var POP_FRAMES = [
         { opacity: 0, transform: "scale(0.78)", easing: "cubic-bezier(0.2, 0.75, 0.35, 1)" },
@@ -1651,6 +1696,7 @@
     startTargetCursor();
     initPlayer(engine);
     initSound(engine);
+    initDemoVideo();
     initVizStrip(engine);
     var nebula = initNebula(engine);
     startCardBeat(engine, $("card"), 8);
