@@ -9,12 +9,12 @@
 export const INTEGRITY = {
     author: "kutsalxenox",
     discordId: "719161044798275636",
-    version: "1.4.1",
+    version: "1.5.0",
     algorithm: "Ed25519",
     publicKey: "fw8un0GhaeLCh04GqnDkJ3DRXwxEgitZ/W5g6zyxwgU=",
-    fingerprint: "CC6E0341F29C4548",
+    fingerprint: "5F4059868100BA3D",
     files: {
-        "index.tsx": "baae37d81ead38a745e35e07e61b91db10d351c09e57731b05a7e02429ea1174",
+        "index.tsx": "24d3e049eb4d8b215e239a6b62c3f28fb2ca1ea471c886dfc50bcfd0d3429e2d",
         "lrc.ts": "b541ecae5c17bb6ac820d1be208af67b43ee1e2afab983b24df4f033416a5d9f",
         "lyrics.ts": "8b10e831d3a8aead410055d6faf5226a67ea0077c9a880d21c32dc1f7e740b63",
         "native.ts": "ed15d4424e653a8e8a0feb9a7cdb723013702290283d4081acf6386d6ebf6c45",
@@ -25,7 +25,7 @@ export const INTEGRITY = {
         "updateCore.ts": "25335cbeea27136b72eda1134e673b642338a6c96c022cee70edfa9de7f9ace8",
         "updater.ts": "2756f7c1ca32202f26cd146b8fc24cdaf6619ebcb57e35bda0d97407faf37d92",
     },
-    signature: "jMynrsh780/vOH690kHZ5kv2d4VeVplriTEbUhtJOTBHBH6OzGQQVvKiA3J7LrstOzIjg8wrbrNX4ZmX5b5kDQ==",
+    signature: "6WTnAWpcKKcAzUJVYL4zWcHKKNAymVXRUUsekFOtiD5q6WhdBHKzCmQDqAyNCqjnQ4f4phNRtS8OXDajBHyqCg==",
 } as const;
 
 /** Canonical byte string that was signed (must match tools/sign-integrity.mjs). */

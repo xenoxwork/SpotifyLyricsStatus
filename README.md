@@ -34,7 +34,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 - **Vencord Toolbox aksiyonları** — "Sözleri yenile", "Durumu geri yükle ve duraklat".
 - **Uzak güncelleme (GitHub + Ed25519 imza)** — plugin açılışta `update.json`'u kontrol eder; güncelleme yalnızca yapımcının özel anahtarıyla imzalanmışsa kurulur (ayarlardan tek tıkla kontrol + kur + yeniden başlat).
 - **Otomatik GitHub Releases** — `plugin/index.tsx` içindeki `PLUGIN_VERSION` değişip push edilince `.github/workflows/release.yml` aynı sürüm için Release (ZIP kaynak + `update.json`) oluşturur.
-- **Anonim aktif kullanıcı sayacı** — plugin saatte en fazla bir kez anonim bir sayaç pingi atar (`shareAnonymousStats`, kapatılabilir); sitede "son 1 saatte aktif" olarak görünür. Hiçbir kimlik gönderilmez.
+- **Anonim aktif kullanıcı sayacı** — plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (`shareAnonymousStats`, kapatılabilir); sitede "şu an aktif" olarak görünür (içinde bulunduğumuz dilim; boşsa bir önceki dilim). Hiçbir kimlik gönderilmez, tek cihaz iki kez sayılmaz.
 - **Canlı önizleme** — plugin ayarlarında şarkı, konum, söz durumu, aktif satır, çeviri ve o anki durum görünür.
 
 ---

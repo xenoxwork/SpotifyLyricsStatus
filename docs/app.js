@@ -5,7 +5,7 @@
     "use strict";
 
     // Replaced at build time by tools/build-site.mjs — matches the "parmak izi" in the plugin settings.
-    var FINGERPRINT = "CC6E0341F29C4548";
+    var FINGERPRINT = "5F4059868100BA3D";
     var REPO = "xenoxwork/SpotifyLyricsStatus";
     var COUNTER_NS = "spotifylyricsstatus";
     var ATTRIBUTION = "\n\n— SpotifyLyricsStatus · © 2026 kutsalxenox · https://github.com/" + REPO;
@@ -61,11 +61,13 @@
     }
 
     /* ---------- live stats ---------- */
-    function hourBucket(date) {
+    // 10-minute UTC buckets — the plugin pings at most once per bucket, so one device is never counted twice.
+    function minuteBucket(date) {
         return String(date.getUTCFullYear()) +
             String(date.getUTCMonth() + 1).padStart(2, "0") +
             String(date.getUTCDate()).padStart(2, "0") +
-            String(date.getUTCHours()).padStart(2, "0");
+            String(date.getUTCHours()).padStart(2, "0") +
+            String(Math.floor(date.getUTCMinutes() / 10) * 10).padStart(2, "0");
     }
 
     function getCounter(key) {
@@ -79,11 +81,12 @@
         var el = $("stat-active");
         if (!el) return;
         var now = new Date();
-        var prev = new Date(now.getTime() - 3600 * 1000);
-        Promise.all([getCounter("active-" + hourBucket(now)), getCounter("active-" + hourBucket(prev))])
+        var prev = new Date(now.getTime() - 10 * 60 * 1000);
+        Promise.all([getCounter("active-" + minuteBucket(now)), getCounter("active-" + minuteBucket(prev))])
             .then(function (values) {
-                var total = values[0] + values[1];
-                el.textContent = total > 0 ? String(total) : "0";
+                // Current bucket first; if nobody has pinged yet in this bucket, show the previous one.
+                var value = values[0] > 0 ? values[0] : values[1];
+                el.textContent = String(value);
             })
             .catch(function () { el.textContent = "—"; });
     }
@@ -194,5 +197,6 @@
     fillFingerprint();
     startLyricAnimation();
     loadActiveUsers();
+    window.setInterval(loadActiveUsers, 60 * 1000);
     loadReleases();
 })();

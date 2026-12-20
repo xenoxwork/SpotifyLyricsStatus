@@ -28,7 +28,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.4.1";
+export const PLUGIN_VERSION = "1.5.0";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -183,7 +183,7 @@ export const settings = definePluginSettings({
     },
     shareAnonymousStats: {
         type: OptionType.BOOLEAN,
-        description: "Saatte bir anonim sayaç pingi gönder — sitedeki 'son 1 saatte aktif' sayısı için (hiçbir kimlik gönderilmez)",
+        description: "10 dakikalık dilimlerde anonim sayaç pingi gönder — sitedeki 'şu an aktif' sayısı için (hiçbir kimlik gönderilmez)",
         default: true,
     },
     debug: {
@@ -749,22 +749,24 @@ function describeLyrics(lyrics: LyricsResult | null): string {
 
 const LAST_UPDATE_CHECK_KEY = "SpotifyLyricsStatus_update_check_v2";
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
-const LAST_PING_KEY = "SpotifyLyricsStatus_ping_v1";
+const LAST_PING_KEY = "SpotifyLyricsStatus_ping_v2";
 
-function getHourBucket(): string {
+/** 10-minute UTC buckets: the site shows the current bucket, so one device is never counted twice. */
+function getPingBucket(): string {
     const now = new Date();
-    return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}${String(now.getUTCHours()).padStart(2, "0")}`;
+    const minute = String(Math.floor(now.getUTCMinutes() / 10) * 10).padStart(2, "0");
+    return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}${String(now.getUTCHours()).padStart(2, "0")}${minute}`;
 }
 
 /**
- * Anonymous active-user heartbeat: increments the current UTC hour bucket at most once per hour.
+ * Anonymous active-user heartbeat: increments the current 10-minute UTC bucket at most once per bucket.
  * Nothing identifying is sent — no user id, no install id, no IP stored by us.
  */
 async function sendHeartbeat() {
     if (!settings.store.shareAnonymousStats) return;
 
     try {
-        const bucket = getHourBucket();
+        const bucket = getPingBucket();
         const last = await dataGet<string>(LAST_PING_KEY);
         if (last === bucket) return;
 
@@ -934,8 +936,9 @@ export default definePlugin({
         void verifyIntegrity();
         void prunePersistedLyrics();
         updateCheckTimer = setTimeout(() => { void autoCheckForUpdate(); }, 10_000);
-        heartbeatStartTimer = setTimeout(() => { void sendHeartbeat(); }, 20_000);
-        heartbeatTimer = setInterval(() => { void sendHeartbeat(); }, 30 * 60 * 1000);
+        heartbeatStartTimer = setTimeout(() => { void sendHeartbeat(); }, 15_000);
+        // Check every minute; sendHeartbeat() only pings when the 10-minute bucket changes.
+        heartbeatTimer = setInterval(() => { void sendHeartbeat(); }, 60 * 1000);
         timer = setInterval(tick, TICK_MS);
         void Promise.race([
             restorePersistedState(),

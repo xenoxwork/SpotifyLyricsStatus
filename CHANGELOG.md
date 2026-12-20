@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 — 2026-12-20
+
+- **Aktif kullanıcı sayacı düzeltildi:** eski sürüm "son iki saat kovasını" topladığı için tek cihaz saat başında 2 görünebiliyordu. Artık **10 dakikalık UTC dilimleri** kullanılıyor: plugin dilim başına en fazla bir kez ping atar (dakikada bir kontrol), site yalnızca **içinde bulunduğumuz dilimi** gösterir (dilim henüz boşsa bir öncekine bakar) ve 60 saniyede bir kendini yeniler. Tek cihaz = 1.
+- `shareAnonymousStats` açıklaması ve site metinleri güncellendi ("Şu an aktif · son 10 dk").
+- 43 test.
+
 ## 1.4.1 — 2026-12-20
 
 - **Güvenlik/sağlamlık:** `applyUpdate` artık `vencordDir`'in gerçek bir Vencord deposu olduğunu doğrular (`package.json` adı `vencord` + `scripts/build/build.mjs`); `pnpm` yalnızca böyle bir klasörde çalıştırılır.

@@ -90,9 +90,9 @@
 
   <section class="wrap stats" aria-label="Canlı istatistikler">
     <div class="stat">
-      <span class="stat-label">Son 1 saatte aktif</span>
+      <span class="stat-label">Şu an aktif</span>
       <span class="stat-value" id="stat-active">—</span>
-      <span class="stat-hint">anonim sayaç</span>
+      <span class="stat-hint">son 10 dk · anonim sayaç</span>
     </div>
     <div class="stat">
       <span class="stat-label">Toplam indirme</span>
@@ -106,7 +106,7 @@
     </div>
     <div class="stat">
       <span class="stat-label">İmza</span>
-      <span class="stat-value stat-mono" id="stat-fp">CC6E0341F29C4548</span>
+      <span class="stat-value stat-mono" id="stat-fp">5F4059868100BA3D</span>
       <span class="stat-hint">Ed25519 parmak izi</span>
     </div>
   </section>
@@ -224,7 +224,7 @@
       <article class="card">
         <h3>Ed25519 imzası</h3>
         <p><code>plugin/integrity.ts</code> içindeki manifesto; yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sını imzalar. Plugin açılışta WebCrypto ile doğrular, ayarlarda <b>“İmza: kutsalxenox ✓”</b> gösterir.</p>
-        <p class="fp">Parmak izi: <code id="fp-inline">CC6E0341F29C4548</code></p>
+        <p class="fp">Parmak izi: <code id="fp-inline">5F4059868100BA3D</code></p>
       </article>
       <article class="card">
         <h3>İmzalı güncelleme</h3>
@@ -262,14 +262,14 @@
     <details><summary>Şarkıda senkron söz yoksa?</summary><p>Varsayılan olarak durumuna dokunulmaz. <code>fallbackFormat</code> ayarına <code>🎵 {title} — {artist}</code> yazabilirsin.</p></details>
     <details><summary>Bluetooth kulaklıkta sözler erken geliyor.</summary><p><code>syncOffsetMs</code> ayarını <code>+200…+400</code> yap.</p></details>
     <details><summary>Vencord güncellenince plugin silinir mi?</summary><p>Kurulum scripti otomatik güncellemeyi kapatır. Discord güncellemesinden sonra <code>install.ps1 -UpdateVencord -RestartDiscord</code> çalıştır.</p></details>
-    <details><summary>“Son 1 saatte aktif” sayısı nedir?</summary><p>Plugin saatte en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site son iki UTC saat kovasını toplar; yaklaşık bir değerdir. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
+    <details><summary>“Şu an aktif” sayısı nedir?</summary><p>Plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site içinde bulunduğumuz 10 dakikalık dilimin sayısını gösterir; dilim henüz boşsa bir önceki dilime bakar — böylece tek cihaz iki kez sayılmaz. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
   </section>
 </main>
 
 <footer class="footer">
   <div class="wrap footer-row">
     <span>© 2026 <b>kutsalxenox</b> · SpotifyLyricsStatus · GPL-3.0-or-later</span>
-    <span class="footer-fp">Ed25519 <code id="fp-footer">CC6E0341F29C4548</code></span>
+    <span class="footer-fp">Ed25519 <code id="fp-footer">5F4059868100BA3D</code></span>
     <a href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">github.com/xenoxwork/SpotifyLyricsStatus</a>
   </div>
 </footer>
