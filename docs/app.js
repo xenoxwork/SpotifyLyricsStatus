@@ -209,9 +209,70 @@
         event.clipboardData.setData("text/plain", text + ATTRIBUTION);
     });
 
+    /* ---------- section dots ---------- */
+    function initSectionDots() {
+        var dots = Array.prototype.slice.call(document.querySelectorAll(".dots a[data-dot]"));
+        if (!dots.length || !("IntersectionObserver" in window)) return;
+
+        var byId = {};
+        dots.forEach(function (dot) { byId[dot.getAttribute("data-dot")] = dot; });
+
+        var setActive = function (id) {
+            dots.forEach(function (dot) {
+                if (dot.getAttribute("data-dot") === id) dot.setAttribute("aria-current", "true");
+                else dot.removeAttribute("aria-current");
+            });
+        };
+
+        var targets = dots
+            .map(function (dot) { return document.getElementById(dot.getAttribute("data-dot")); })
+            .filter(Boolean);
+
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) setActive(entry.target.id);
+            });
+        }, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
+
+        targets.forEach(function (el) { observer.observe(el); });
+    }
+
+    /* ---------- liquid glass tilt ---------- */
+    function initTilt() {
+        var stage = $("tilt");
+        var card = stage && stage.querySelector(".profile-card");
+        if (!stage || !card) return;
+
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        if (reduce || coarse) return;
+
+        var MAX_DEG = 6;
+        var frame = 0;
+
+        stage.addEventListener("pointermove", function (event) {
+            if (frame) return;
+            frame = window.requestAnimationFrame(function () {
+                frame = 0;
+                var rect = stage.getBoundingClientRect();
+                var px = (event.clientX - rect.left) / rect.width - 0.5;
+                var py = (event.clientY - rect.top) / rect.height - 0.5;
+                card.style.setProperty("--ry", (px * MAX_DEG * 2).toFixed(2) + "deg");
+                card.style.setProperty("--rx", (-py * MAX_DEG * 2).toFixed(2) + "deg");
+            });
+        });
+
+        stage.addEventListener("pointerleave", function () {
+            card.style.setProperty("--ry", "0deg");
+            card.style.setProperty("--rx", "0deg");
+        });
+    }
+
     fillFingerprint();
     startLyricAnimation();
     loadActiveUsers();
     window.setInterval(loadActiveUsers, 60 * 1000);
     loadReleases();
+    initSectionDots();
+    initTilt();
 })();
