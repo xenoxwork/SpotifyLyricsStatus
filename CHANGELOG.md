@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 — 2026-12-20
+
+- **Sayaç çift sayım koruması:** sayaç servisi bazen artırmayı yapıp hata (500) döndürüyor; plugin artık dilimi istekten **önce** "kullanıldı" olarak işaretliyor → dilim başına en fazla bir ping, tek cihaz asla iki kez sayılmaz.
+- **Site dayanıklılığı:** sayaç servisi hata verirse site son bilinen değeri gösterir (localStorage), "—" ya da 0'a düşmez; 404 = "henüz ping yok" (0) olarak ayrıştırılır.
+- 43 test.
+
 ## 1.5.0 — 2026-12-20
 
 - **Aktif kullanıcı sayacı düzeltildi:** eski sürüm "son iki saat kovasını" topladığı için tek cihaz saat başında 2 görünebiliyordu. Artık **10 dakikalık UTC dilimleri** kullanılıyor: plugin dilim başına en fazla bir kez ping atar (dakikada bir kontrol), site yalnızca **içinde bulunduğumuz dilimi** gösterir (dilim henüz boşsa bir öncekine bakar) ve 60 saniyede bir kendini yeniler. Tek cihaz = 1.

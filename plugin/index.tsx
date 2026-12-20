@@ -28,7 +28,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.5.0";
+export const PLUGIN_VERSION = "1.5.1";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -770,8 +770,11 @@ async function sendHeartbeat() {
         const last = await dataGet<string>(LAST_PING_KEY);
         if (last === bucket) return;
 
+        // Mark the bucket as used BEFORE the request: at most one ping per bucket, so a flaky
+        // counter response (e.g. 500 after the increment) can never cause a retry that double-counts.
+        await dataSet(LAST_PING_KEY, bucket);
+
         const ok = await Native.pingCounter(`active-${bucket}`);
-        if (ok) await dataSet(LAST_PING_KEY, bucket);
         log("Heartbeat:", ok ? "ok" : "failed", bucket);
     } catch (e) {
         log("Heartbeat failed:", String(e));

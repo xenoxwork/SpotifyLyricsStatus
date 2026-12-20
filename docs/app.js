@@ -5,7 +5,7 @@
     "use strict";
 
     // Replaced at build time by tools/build-site.mjs — matches the "parmak izi" in the plugin settings.
-    var FINGERPRINT = "5F4059868100BA3D";
+    var FINGERPRINT = "E78AD558C8E431F4";
     var REPO = "xenoxwork/SpotifyLyricsStatus";
     var COUNTER_NS = "spotifylyricsstatus";
     var ATTRIBUTION = "\n\n— SpotifyLyricsStatus · © 2026 kutsalxenox · https://github.com/" + REPO;
@@ -70,11 +70,15 @@
             String(Math.floor(date.getUTCMinutes() / 10) * 10).padStart(2, "0");
     }
 
+    // Returns the counter value, 0 for "no pings yet" (404), or null when the service failed.
     function getCounter(key) {
         return fetch("https://abacus.jasoncameron.dev/get/" + COUNTER_NS + "/" + key, { cache: "no-store" })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (j) { return j && typeof j.value === "number" ? j.value : 0; })
-            .catch(function () { return 0; });
+            .then(function (r) {
+                if (r.status === 404) return 0;
+                if (!r.ok) return null;
+                return r.json().then(function (j) { return j && typeof j.value === "number" ? j.value : null; });
+            })
+            .catch(function () { return null; });
     }
 
     function loadActiveUsers() {
@@ -84,11 +88,22 @@
         var prev = new Date(now.getTime() - 10 * 60 * 1000);
         Promise.all([getCounter("active-" + minuteBucket(now)), getCounter("active-" + minuteBucket(prev))])
             .then(function (values) {
+                var current = values[0];
+                var previous = values[1];
+                var value = null;
                 // Current bucket first; if nobody has pinged yet in this bucket, show the previous one.
-                var value = values[0] > 0 ? values[0] : values[1];
+                if (current !== null && current > 0) value = current;
+                else if (previous !== null && previous > 0) value = previous;
+                else if (current === 0 || previous === 0) value = 0;
+
+                if (value === null) {
+                    // Counter service hiccup: keep showing the last known value instead of "—".
+                    try { value = window.localStorage.getItem("sls-active") || "—"; } catch (e) { value = "—"; }
+                } else {
+                    try { window.localStorage.setItem("sls-active", String(value)); } catch (e) { /* ignore */ }
+                }
                 el.textContent = String(value);
-            })
-            .catch(function () { el.textContent = "—"; });
+            });
     }
 
     function formatDate(iso) {
