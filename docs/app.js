@@ -1336,10 +1336,38 @@
         if (!video) return;
         var box = $("demo");
         var soundBtn = $("demo-sound");
+        /** We paused the page's music because the video took the sound; resume it when the video lets go. */
+        var ducked = false;
 
         var play = function () {
             var p = video.play();
             if (p && p.catch) p.catch(function () { /* autoplay blocked until the first click */ });
+        };
+
+        /** The video is playing with sound on: it owns the speakers while it does. */
+        var videoHasSound = function () {
+            return !video.paused && !video.muted;
+        };
+
+        /** One owner at a time: the video's sound pauses the page music; mute, pause or scrolling away resumes it. */
+        var syncMusic = function () {
+            if (!audio) return;
+            if (videoHasSound()) {
+                if (!audio.paused) {
+                    ducked = true;
+                    audio.pause();
+                }
+            } else if (ducked) {
+                ducked = false;
+                audio.play().catch(function () { /* the play button still works */ });
+            }
+        };
+
+        var setMuted = function (muted) {
+            video.muted = muted;
+            if (box) box.classList.toggle("sound-on", !muted);
+            if (soundBtn) soundBtn.setAttribute("aria-label", muted ? "Demoya sesi aç" : "Demoyu sessize al");
+            syncMusic();
         };
 
         if ("IntersectionObserver" in window) {
@@ -1349,6 +1377,7 @@
                         if (!document.hidden && !reducedMotion) play();
                     } else {
                         video.pause();
+                        syncMusic();
                     }
                 });
             }, { threshold: 0.35 }).observe(video);
@@ -1357,20 +1386,26 @@
         }
 
         document.addEventListener("visibilitychange", function () {
-            if (document.hidden) video.pause();
+            if (document.hidden) { video.pause(); syncMusic(); }
         });
 
         video.addEventListener("click", function () {
             if (video.paused) play();
             else video.pause();
         });
+        ["play", "pause", "ended", "volumechange"].forEach(function (ev) { video.addEventListener(ev, syncMusic); });
 
         if (soundBtn) {
             soundBtn.addEventListener("click", function () {
-                video.muted = !video.muted;
-                if (box) box.classList.toggle("sound-on", !video.muted);
-                soundBtn.setAttribute("aria-label", video.muted ? "Demoya sesi aç" : "Demoyu sessize al");
+                setMuted(!video.muted);
                 if (video.paused) play();
+            });
+        }
+
+        // If the page music is started (player button, next track) while the video has sound, the video goes quiet.
+        if (audio) {
+            audio.addEventListener("play", function () {
+                if (videoHasSound()) setMuted(true);
             });
         }
     }
