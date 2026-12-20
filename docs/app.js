@@ -1332,7 +1332,7 @@
         paint();
     }
 
-    /* ---------- demo video: plays muted while it is on screen, sound on demand ---------- */
+    /* ---------- demo video: sound on when its section is reached, one owner at a time with the page music ---------- */
     function initDemoVideo() {
         var video = $("demo-video");
         if (!video) return;
@@ -1340,6 +1340,8 @@
         var soundBtn = $("demo-sound");
         /** We paused the page's music because the video took the sound; resume it when the video lets go. */
         var ducked = false;
+        /** The browser refused unmuted autoplay: the next click / key press turns the sound on (a gesture allows it). */
+        var soundBlocked = false;
 
         var play = function () {
             var p = video.play();
@@ -1365,14 +1367,20 @@
             }
         };
 
-        var setMuted = function (muted) {
+        /** Changes the muted flag and the button look only — no music sync (callers decide when that runs). */
+        var paintMuted = function (muted) {
             video.muted = muted;
             if (box) box.classList.toggle("sound-on", !muted);
             if (soundBtn) soundBtn.setAttribute("aria-label", muted ? "Demoya sesi aç" : "Demoyu sessize al");
+        };
+
+        var setMuted = function (muted) {
+            paintMuted(muted);
             syncMusic();
         };
 
         /** Arriving at the video: its sound is on by default and the page music steps aside at once.
+         *  The video is unmuted directly (not via setMuted): syncMusic must not hand the sound back before it plays.
          *  If the browser refuses sound without a gesture, it falls back to muted autoplay (and the music returns). */
         var enterSection = function () {
             if (document.hidden || reducedMotion || body.classList.contains("locked")) return;
@@ -1380,17 +1388,20 @@
                 ducked = true;
                 audio.pause();
             }
-            setMuted(false);
+            soundBlocked = false;
+            paintMuted(false);
             var p = video.play();
             if (p && p.catch) p.catch(function () {
+                soundBlocked = true;
                 setMuted(true);
                 play();
             });
         };
 
         var leaveSection = function () {
+            soundBlocked = false;
             video.pause();
-            if (!video.muted) setMuted(true);
+            if (!video.muted) paintMuted(true);
             syncMusic();
         };
 
@@ -1422,6 +1433,13 @@
         });
 
         video.addEventListener("click", function () {
+            if (video.muted) {
+                // A click is a gesture: it can always turn the sound on.
+                soundBlocked = false;
+                setMuted(false);
+                if (video.paused) play();
+                return;
+            }
             if (video.paused) play();
             else video.pause();
         });
@@ -1429,10 +1447,25 @@
 
         if (soundBtn) {
             soundBtn.addEventListener("click", function () {
+                soundBlocked = false;
                 setMuted(!video.muted);
                 if (video.paused) play();
             });
         }
+
+        // The browser refused unmuted autoplay: the first click / key press anywhere turns the sound on.
+        var unlockSound = function (e) {
+            if (!soundBlocked) return;
+            var t = e.target;
+            if (t && t.closest && t.closest("#demo-video, #demo-sound")) return; // their own click handlers do it
+            soundBlocked = false;
+            if (body.classList.contains("locked") || document.hidden || !inView()) return;
+            paintMuted(false);
+            var p = video.play();
+            if (p && p.catch) p.catch(function () { soundBlocked = true; setMuted(true); });
+        };
+        document.addEventListener("pointerdown", unlockSound, true);
+        document.addEventListener("keydown", unlockSound, true);
 
         // If the page music is started (player button, next track) while the video has sound, the video goes quiet.
         if (audio) {
