@@ -26,7 +26,7 @@ import { applyUpdate, checkForUpdate, relaunchDiscord, UpdateCheck } from "./upd
 
 const logger = new Logger("SpotifyLyricsStatus");
 
-export const PLUGIN_VERSION = "1.2.0";
+export const PLUGIN_VERSION = "1.2.1";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -174,7 +174,7 @@ export const settings = definePluginSettings({
     },
     autoCheckUpdates: {
         type: OptionType.BOOLEAN,
-        description: "Açılışta güncelleme kontrolü yap (6 saatte en fazla bir kez bildirim)",
+        description: "Açılışta güncelleme kontrolü yap (saatte en fazla bir kez bildirim)",
         default: true,
     },
     debug: {
@@ -737,7 +737,7 @@ function describeLyrics(lyrics: LyricsResult | null): string {
 }
 
 const LAST_UPDATE_CHECK_KEY = "SpotifyLyricsStatus_update_check_v2";
-const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 function getUpdateRepo(): string {
     return (settings.store.updateRepo ?? "").trim();
@@ -747,7 +747,7 @@ function getUpdateBranch(): string {
     return (settings.store.updateBranch ?? "main").trim() || "main";
 }
 
-/** Once every 6 hours: look for a signed update on GitHub and tell the user about it. */
+/** Once every hour: look for a signed update on GitHub and tell the user about it. */
 async function autoCheckForUpdate() {
     if (!settings.store.autoCheckUpdates || !getUpdateRepo()) return;
 

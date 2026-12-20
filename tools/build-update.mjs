@@ -43,10 +43,21 @@ for (const name of readdirSync(pluginDir).sort(compare)) {
 }
 
 const payload = `SpotifyLyricsStatusUpdate|${version}|${hashes.join("\n")}`;
-const signature = sign(null, Buffer.from(payload, "utf8"), createPrivateKey(readFileSync(keyPath))).toString("base64");
+const privateKey = createPrivateKey(readFileSync(keyPath));
+const signature = sign(null, Buffer.from(payload, "utf8"), privateKey).toString("base64");
 const notes = process.argv.slice(2).join(" ").trim();
 
-const manifest = { version, ...(notes ? { notes } : {}), files, signature };
+// Second signature covers the release notes too, so update.json text cannot be tampered with.
+const signatureWithNotes = notes
+    ? sign(null, Buffer.from(`${payload}|notes:${notes}`, "utf8"), privateKey).toString("base64")
+    : undefined;
+
+const manifest = {
+    version,
+    ...(notes ? { notes, signatureWithNotes } : {}),
+    files,
+    signature,
+};
 writeFileSync(join(root, "update.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 console.log(`update.json yazildi: v${version} · ${Object.keys(files).length} dosya`);

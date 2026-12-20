@@ -19,6 +19,8 @@ export interface UpdateManifest {
     files: Record<string, string>;
     /** base64 Ed25519 signature over updatePayload(version, files) */
     signature: string;
+    /** Ed25519 signature over updatePayloadWithNotes(...) — required whenever notes is present */
+    signatureWithNotes?: string;
 }
 
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
@@ -39,11 +41,19 @@ export function updatePayload(version: string, files: Record<string, string>): s
     return `SpotifyLyricsStatusUpdate|${version}|${lines.join("\n")}`;
 }
 
+/** Extended payload used for the second signature so the release notes cannot be tampered with either. */
+export function updatePayloadWithNotes(version: string, notes: string, files: Record<string, string>): string {
+    return `${updatePayload(version, files)}|notes:${notes}`;
+}
+
 export function verifyUpdateManifest(manifest: UpdateManifest, publicKeyBase64: string): { ok: boolean; reason?: string; } {
     if (!manifest || typeof manifest !== "object") return { ok: false, reason: "manifest yok" };
     if (typeof manifest.version !== "string" || !VERSION.test(manifest.version)) return { ok: false, reason: "sürüm biçimi geçersiz" };
     if (typeof manifest.signature !== "string" || !manifest.signature) return { ok: false, reason: "imza yok" };
     if (!manifest.files || typeof manifest.files !== "object") return { ok: false, reason: "dosya listesi yok" };
+    if (manifest.notes !== undefined && (typeof manifest.notes !== "string" || manifest.notes.length > 500)) {
+        return { ok: false, reason: "not biçimi geçersiz" };
+    }
 
     const names = Object.keys(manifest.files);
     if (names.length === 0) return { ok: false, reason: "dosya listesi boş" };
@@ -59,9 +69,23 @@ export function verifyUpdateManifest(manifest: UpdateManifest, publicKeyBase64: 
             format: "der",
             type: "spki",
         });
-        const payload = Buffer.from(updatePayload(manifest.version, manifest.files), "utf8");
-        const ok = verify(null, payload, key, Buffer.from(manifest.signature, "base64"));
-        return ok ? { ok: true } : { ok: false, reason: "imza geçersiz" };
+
+        const basePayload = Buffer.from(updatePayload(manifest.version, manifest.files), "utf8");
+        if (!verify(null, basePayload, key, Buffer.from(manifest.signature, "base64"))) {
+            return { ok: false, reason: "imza geçersiz" };
+        }
+
+        if (manifest.notes) {
+            if (typeof manifest.signatureWithNotes !== "string" || !manifest.signatureWithNotes) {
+                return { ok: false, reason: "not imzası yok" };
+            }
+            const notesPayload = Buffer.from(updatePayloadWithNotes(manifest.version, manifest.notes, manifest.files), "utf8");
+            if (!verify(null, notesPayload, key, Buffer.from(manifest.signatureWithNotes, "base64"))) {
+                return { ok: false, reason: "not imzası geçersiz" };
+            }
+        }
+
+        return { ok: true };
     } catch (e) {
         return { ok: false, reason: String(e) };
     }

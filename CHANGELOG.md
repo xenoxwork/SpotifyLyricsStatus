@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 — 2026-12-20
+
+- **Güncelleme kontrolü artık saatte bir** (başarılı kontrolden sonra 60 dk; hata olursa sonraki açılışta tekrar denenir).
+- **Güvenlik sıkılaştırması:**
+  - Sürüm notları (`notes`) artık ikinci bir Ed25519 imzasıyla (`signatureWithNotes`) korunuyor; imzasız not içeren `update.json` reddediliyor (eski istemcilerle uyumlu: `signature` alanı aynen duruyor).
+  - `fetchLrclib` (≤ 2000 karakter yol) ve `fetchLyrica` (sanatçı/şarkı ≤ 300 karakter) için uzunluk sınırları eklendi.
+  - Güncelleme manifestosu doğrulaması: `notes` yalnızca string ve ≤ 500 karakter olabilir.
+- 41 test.
+
 ## 1.2.0 — 2026-12-20
 
 - **Uzak güncelleme (GitHub)**: plugin `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json` adresinden imzalı güncelleme manifestosunu çeker; **Ed25519 imzası** gömülü açık anahtarla doğrulanmadan hiçbir dosya yazılmaz.

@@ -3,7 +3,7 @@
 Spotify'da çalan şarkının **o anki söz satırını** Discord özel durumunda (custom status) anlık gösteren **Vencord** eklentisi (userplugin).
 
 - **Yapımcı:** kutsalxenox — Discord ID `719161044798275636`
-- **Sürüm:** 1.2.0 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
+- **Sürüm:** 1.2.1 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
 - **Lisans:** GPL-3.0-or-later ([LICENSE](LICENSE))
 
 ```
@@ -125,7 +125,7 @@ Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → diş
 | `pauseInStreamerMode` | açık | Yayıncı modu açıkken duruma dokunma |
 | `updateRepo` | `xenoxwork/SpotifyLyricsStatus` | Uzak güncelleme için GitHub deposu (`owner/repo`); `update.json` buradan çekilir |
 | `updateBranch` | `main` | Güncelleme dosyasının bulunduğu dal |
-| `autoCheckUpdates` | açık | Açılışta güncelleme kontrolü (başarılı kontrolden sonra 6 saatte bir bildirim) |
+| `autoCheckUpdates` | açık | Açılışta güncelleme kontrolü (başarılı kontrolden sonra saatte bir bildirim) |
 | `debug` | kapalı | Konsola ayrıntılı log yaz (`[SpotifyLyricsStatus] ...`) |
 
 Notlar:
@@ -179,7 +179,7 @@ https://raw.githubusercontent.com/<owner>/<repo>/<branch>/update.json
 
 **Akış:** ayarlardaki "Güncellemeyi kontrol et" (veya açılıştaki otomatik kontrol) → ana süreç `update.json`'u indirir → **Ed25519 imzası** gömülü açık anahtarla doğrulanır → sürüm karşılaştırılır → "kur" denince dosyalar Vencord kaynak klasörüne yazılır, `pnpm test:ts` + `pnpm buildStandalone` çalıştırılır (hata olursa eski dosyalara geri dönülür), dist yedeklenip kopyalanır → "Discord'u yeniden başlat".
 
-- **Güvenlik:** `update.json` yalnızca yapımcının özel anahtarıyla imzalanmışsa kabul edilir. GitHub deposu ele geçirilse, sahte `update.json` konsa veya araya girilse bile imza doğrulanmadığı için **hiçbir dosya yazılmaz** (`Güncelleme reddedildi: imza geçersiz`). Dosya adları doğrulanır (yol geçişi yok, yalnızca `.ts`/`.tsx`), özel anahtar yapımcının bilgisayarından çıkmaz.
+- **Güvenlik:** `update.json` yalnızca yapımcının özel anahtarıyla imzalanmışsa kabul edilir. GitHub deposu ele geçirilse, sahte `update.json` konsa veya araya girilse bile imza doğrulanmadığı için **hiçbir dosya yazılmaz** (`Güncelleme reddedildi: imza geçersiz`). Sürüm notları (`notes`) ayrıca ikinci bir imzayla (`signatureWithNotes`) korunur; imzasız not içeren manifesto reddedilir. Dosya adları doğrulanır (yol geçişi yok, yalnızca `.ts`/`.tsx`), özel anahtar yapımcının bilgisayarından çıkmaz. Güncelleme kontrolü **saatte bir** yapılır (başarılı kontrolden sonra; hata olursa bir sonraki açılışta tekrar denenir).
 - **Vencord kaynak klasörü:** `install.ps1` kurulumda `%APPDATA%\Vencord\spotifyLyricsStatus-install.json` dosyasına yazar; uygulama içi güncelleyici bu yolu kullanır. (install.ps1 ile kurulmamış kopyalarda güncelleme "Vencord kaynak klasörü bulunamadı" der.)
 - **Yayıncı olarak güncelleme çıkarmak:**
   1. `plugin/index.tsx` içindeki `PLUGIN_VERSION` değerini artır (örn. `1.2.1`).
@@ -287,16 +287,23 @@ vencord-spotify-lyrics-status/
 │   ├── text.ts              # şablon, kırpma, parçalama, başlık temizleme (saf)
 │   ├── status.ts            # Discord custom status ayarını okuma/yazma
 │   ├── translate.ts         # satır çevirisi + bellek/IndexedDB önbelleği
-│   └── native.ts            # ana süreçte LRCLIB/Lyrica/çeviri istekleri + CSP izinleri
-├── tests/                   # saf modüller için Node testleri (32 test)
+│   ├── integrity.ts         # imzalı yapımcı manifestosu (otomatik üretilir)
+│   ├── updateCore.ts        # uzak güncelleme manifestosu doğrulama (Ed25519)
+│   ├── updater.ts           # güncelleme istemcisi (renderer sarmalayıcı)
+│   └── native.ts            # ana süreçte LRCLIB/Lyrica/çeviri/güncelleme istekleri + CSP izinleri
+├── tests/                   # saf modüller için Node testleri (41 test)
 │   ├── lrc.test.mjs
-│   └── text.test.mjs
+│   ├── text.test.mjs
+│   └── update.test.mjs
 ├── tools/
 │   ├── disable-autoupdate.mjs
 │   ├── generate-author-key.mjs   # Ed25519 özel anahtar üretir (proje dışına)
 │   ├── sign-integrity.mjs        # plugin dosyalarını hash'leyip imzalar
-│   └── verify-integrity.mjs      # imzayı ve dosya hash'lerini doğrular
+│   ├── verify-integrity.mjs      # imzayı ve dosya hash'lerini doğrular
+│   ├── build-update.mjs          # imzalı update.json üretir (GitHub'a yüklenir)
+│   └── publish.ps1               # commit + GitHub'a push yardımcısı
 ├── integrity.json           # imzalı yapımcı manifestosu
+├── update.json              # imzalı uzak güncelleme manifestosu
 ├── install.ps1
 ├── CHANGELOG.md
 ├── LICENSE
@@ -306,10 +313,10 @@ vencord-spotify-lyrics-status/
 Saf mantık testleri:
 
 ```powershell
-node --test tests\lrc.test.mjs tests\text.test.mjs
+node --test tests\lrc.test.mjs tests\text.test.mjs tests\update.test.mjs
 ```
 
-Son çalıştırma: **32 test, 32 geçti**.
+Son çalıştırma: **41 test, 41 geçti**.
 
 ### Yapımcı imzası (integrity)
 

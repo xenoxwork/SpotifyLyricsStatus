@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 
-import { compareVersions, updatePayload, verifyUpdateManifest } from "../plugin/updateCore.ts";
+import { compareVersions, updatePayload, updatePayloadWithNotes, verifyUpdateManifest } from "../plugin/updateCore.ts";
 
 function makeKeys() {
     const { privateKey } = generateKeyPairSync("ed25519");
@@ -11,13 +11,17 @@ function makeKeys() {
     return { privateKey, publicKey };
 }
 
-function makeManifest(privateKey, version, contents) {
+function makeManifest(privateKey, version, contents, notes) {
     const files = {};
     for (const [name, text] of Object.entries(contents)) {
         files[name] = Buffer.from(text, "utf8").toString("base64");
     }
-    const signature = sign(null, Buffer.from(updatePayload(version, files), "utf8"), privateKey).toString("base64");
-    return { version, files, signature };
+    const payload = updatePayload(version, files);
+    const signature = sign(null, Buffer.from(payload, "utf8"), privateKey).toString("base64");
+    if (!notes) return { version, files, signature };
+
+    const signatureWithNotes = sign(null, Buffer.from(updatePayloadWithNotes(version, notes, files), "utf8"), privateKey).toString("base64");
+    return { version, notes, files, signature, signatureWithNotes };
 }
 
 const SAMPLE = { "index.tsx": "export default 1;", "text.ts": "export const x = 1;" };
@@ -64,6 +68,24 @@ test("rejects malformed manifests", () => {
     assert.equal(verifyUpdateManifest({ version: "abc", files: {}, signature: "x" }, publicKey).ok, false);
     assert.equal(verifyUpdateManifest({ version: "1.0.0", files: {}, signature: "x" }, publicKey).ok, false);
     assert.equal(verifyUpdateManifest({ version: "1.0.0", files: SAMPLE }, publicKey).ok, false);
+});
+
+test("accepts signed release notes and rejects tampered notes", () => {
+    const { privateKey, publicKey } = makeKeys();
+    const manifest = makeManifest(privateKey, "1.2.1", SAMPLE, "saatte bir kontrol");
+    assert.deepEqual(verifyUpdateManifest(manifest, publicKey), { ok: true });
+
+    const tampered = { ...manifest, notes: "tamamen farkli bir not" };
+    const verdict = verifyUpdateManifest(tampered, publicKey);
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.reason, "not imzası geçersiz");
+});
+
+test("rejects notes that are not covered by signatureWithNotes", () => {
+    const { privateKey, publicKey } = makeKeys();
+    const manifest = makeManifest(privateKey, "1.2.1", SAMPLE);
+    manifest.notes = "imzasiz not";
+    assert.equal(verifyUpdateManifest(manifest, publicKey).ok, false);
 });
 
 test("compareVersions orders semantic versions", () => {

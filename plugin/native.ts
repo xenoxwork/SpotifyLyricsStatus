@@ -64,7 +64,7 @@ async function getJson(url: string): Promise<LyricsApiResponse> {
 }
 
 export async function fetchLrclib(_event: IpcMainInvokeEvent, path: string): Promise<LyricsApiResponse> {
-    if (typeof path !== "string" || !ALLOWED_LRCLIB_PATH.test(path)) {
+    if (typeof path !== "string" || path.length > 2000 || !ALLOWED_LRCLIB_PATH.test(path)) {
         throw new Error("Invalid LRCLIB request path");
     }
 
@@ -72,7 +72,11 @@ export async function fetchLrclib(_event: IpcMainInvokeEvent, path: string): Pro
 }
 
 export async function fetchLyrica(_event: IpcMainInvokeEvent, artist: string, song: string): Promise<LyricsApiResponse> {
-    if (typeof artist !== "string" || typeof song !== "string" || !artist.trim() || !song.trim()) {
+    if (
+        typeof artist !== "string" || typeof song !== "string" ||
+        !artist.trim() || !song.trim() ||
+        artist.length > 300 || song.length > 300
+    ) {
         throw new Error("Invalid Lyrica request");
     }
 
