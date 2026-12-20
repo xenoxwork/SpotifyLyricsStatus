@@ -15,12 +15,19 @@ import { createHash, createPublicKey, verify } from "node:crypto";
 export interface UpdateManifest {
     version: string;
     notes?: string;
+    author?: string;
+    discordId?: string;
     /** file name -> base64 content */
     files: Record<string, string>;
     /** base64 Ed25519 signature over updatePayload(version, files) */
     signature: string;
-    /** Ed25519 signature over updatePayloadWithNotes(...) — required whenever notes is present */
+    /** Ed25519 signature over updatePayloadWithNotes(...) — required whenever notes/author metadata is present */
     signatureWithNotes?: string;
+}
+
+export interface UpdateIdentity {
+    author: string;
+    discordId: string;
 }
 
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
@@ -41,18 +48,28 @@ export function updatePayload(version: string, files: Record<string, string>): s
     return `SpotifyLyricsStatusUpdate|${version}|${lines.join("\n")}`;
 }
 
-/** Extended payload used for the second signature so the release notes cannot be tampered with either. */
-export function updatePayloadWithNotes(version: string, notes: string, files: Record<string, string>): string {
-    return `${updatePayload(version, files)}|notes:${notes}`;
+/** Extended payload used for the second signature: notes + author metadata cannot be tampered with either. */
+export function updatePayloadWithNotes(version: string, notes: string, files: Record<string, string>, author = "", discordId = ""): string {
+    return `${updatePayload(version, files)}|notes:${notes}|author:${author}|discord:${discordId}`;
 }
 
-export function verifyUpdateManifest(manifest: UpdateManifest, publicKeyBase64: string): { ok: boolean; reason?: string; } {
+export function verifyUpdateManifest(
+    manifest: UpdateManifest,
+    publicKeyBase64: string,
+    expected?: UpdateIdentity
+): { ok: boolean; reason?: string; } {
     if (!manifest || typeof manifest !== "object") return { ok: false, reason: "manifest yok" };
     if (typeof manifest.version !== "string" || !VERSION.test(manifest.version)) return { ok: false, reason: "sürüm biçimi geçersiz" };
     if (typeof manifest.signature !== "string" || !manifest.signature) return { ok: false, reason: "imza yok" };
     if (!manifest.files || typeof manifest.files !== "object") return { ok: false, reason: "dosya listesi yok" };
     if (manifest.notes !== undefined && (typeof manifest.notes !== "string" || manifest.notes.length > 500)) {
         return { ok: false, reason: "not biçimi geçersiz" };
+    }
+    if (manifest.author !== undefined && (typeof manifest.author !== "string" || manifest.author.length > 64)) {
+        return { ok: false, reason: "yazar biçimi geçersiz" };
+    }
+    if (manifest.discordId !== undefined && (typeof manifest.discordId !== "string" || !/^\d{5,25}$/.test(manifest.discordId))) {
+        return { ok: false, reason: "yazar kimliği biçimi geçersiz" };
     }
 
     const names = Object.keys(manifest.files);
@@ -75,13 +92,26 @@ export function verifyUpdateManifest(manifest: UpdateManifest, publicKeyBase64: 
             return { ok: false, reason: "imza geçersiz" };
         }
 
-        if (manifest.notes) {
+        const hasMeta = !!(manifest.notes || manifest.author || manifest.discordId);
+        if (hasMeta) {
             if (typeof manifest.signatureWithNotes !== "string" || !manifest.signatureWithNotes) {
                 return { ok: false, reason: "not imzası yok" };
             }
-            const notesPayload = Buffer.from(updatePayloadWithNotes(manifest.version, manifest.notes, manifest.files), "utf8");
-            if (!verify(null, notesPayload, key, Buffer.from(manifest.signatureWithNotes, "base64"))) {
+            const metaPayload = Buffer.from(
+                updatePayloadWithNotes(manifest.version, manifest.notes ?? "", manifest.files, manifest.author ?? "", manifest.discordId ?? ""),
+                "utf8"
+            );
+            if (!verify(null, metaPayload, key, Buffer.from(manifest.signatureWithNotes, "base64"))) {
                 return { ok: false, reason: "not imzası geçersiz" };
+            }
+        }
+
+        if (expected) {
+            if (manifest.author !== undefined && manifest.author !== expected.author) {
+                return { ok: false, reason: "yazar uyuşmuyor" };
+            }
+            if (manifest.discordId !== undefined && manifest.discordId !== expected.discordId) {
+                return { ok: false, reason: "yazar kimliği uyuşmuyor" };
             }
         }
 

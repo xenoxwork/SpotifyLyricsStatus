@@ -5,7 +5,8 @@
 Spotify'da çalan şarkının **o anki söz satırını** Discord özel durumunda (custom status) anlık gösteren **Vencord** eklentisi (userplugin).
 
 - **Yapımcı:** kutsalxenox — Discord ID `719161044798275636`
-- **Sürüm:** 1.2.1 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
+- **Sürüm:** 1.3.0 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
+- **Site:** https://xenoxwork.github.io/SpotifyLyricsStatus/ (GitHub Pages, kaynak: `docs/`)
 - **Lisans:** GPL-3.0-or-later ([LICENSE](LICENSE))
 
 ```
@@ -293,18 +294,21 @@ vencord-spotify-lyrics-status/
 │   ├── updateCore.ts        # uzak güncelleme manifestosu doğrulama (Ed25519)
 │   ├── updater.ts           # güncelleme istemcisi (renderer sarmalayıcı)
 │   └── native.ts            # ana süreçte LRCLIB/Lyrica/çeviri/güncelleme istekleri + CSP izinleri
-├── tests/                   # saf modüller için Node testleri (41 test)
+├── tests/                   # saf modüller için Node testleri (43 test)
 │   ├── lrc.test.mjs
 │   ├── text.test.mjs
 │   └── update.test.mjs
 ├── tools/
 │   ├── disable-autoupdate.mjs
 │   ├── generate-author-key.mjs   # Ed25519 özel anahtar üretir (proje dışına)
-│   ├── sign-integrity.mjs        # plugin dosyalarını hash'leyip imzalar
+│   ├── sign-integrity.mjs        # plugin dosyalarını hash'leyip imzalar (+ parmak izi)
 │   ├── verify-integrity.mjs      # imzayı ve dosya hash'lerini doğrular
 │   ├── build-update.mjs          # imzalı update.json üretir (GitHub'a yüklenir)
+│   ├── build-site.mjs            # docs/ sitesine parmak izini ve önizlemeyi yazar
 │   └── publish.ps1               # commit + GitHub'a push yardımcısı
-├── integrity.json           # imzalı yapımcı manifestosu
+├── docs/                    # GitHub Pages sitesi (index.html, style.css, app.js, preview.png)
+├── assets/                  # önizleme görseli (preview.png + preview.svg)
+├── integrity.json           # imzalı yapımcı manifestosu (+ parmak izi)
 ├── update.json              # imzalı uzak güncelleme manifestosu
 ├── install.ps1
 ├── CHANGELOG.md
@@ -318,11 +322,12 @@ Saf mantık testleri:
 node --test tests\lrc.test.mjs tests\text.test.mjs tests\update.test.mjs
 ```
 
-Son çalıştırma: **41 test, 41 geçti**.
+Son çalıştırma: **43 test, 43 geçti**.
 
 ### Yapımcı imzası (integrity)
 
-- `plugin/integrity.ts` içinde **Ed25519** imzalı bir manifesto gömülüdür: yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sı.
+- `plugin/integrity.ts` içinde **Ed25519** imzalı bir manifesto gömülüdür: yapımcı adı, Discord ID, sürüm, her kaynak dosyanın SHA-256'sı ve **parmak izi** (imzanın ilk 16 hex'i). Aynı parmak izi sitede ve ayarlardaki canlı önizlemede görünür → ikisinin aynı olduğunu gözle karşılaştırabilirsin.
+- Açılışta imza doğrulandıktan sonra manifestonun sürümü `PLUGIN_VERSION` ile ve yazarı `kutsalxenox` ile karşılaştırılır; uyuşmazsa durum "DOĞRULANAMADI" olur.
 - Plugin açılışta imzayı WebCrypto ile doğrular; ayarlardaki canlı önizlemede **"İmza: kutsalxenox ✓ (Ed25519 imzası doğrulandı)"** yazar (log: `Authorship signature: verified`).
 - Herkes doğrulayabilir: `node tools\verify-integrity.mjs` → imza geçerliyse ve dosyalar değişmemişse `OK — kutsalxenox ... tarafından imzalanmış v1.1.0` yazar; tek bayt değişirse `DEGISTIRILMIS: <dosya>` / `DOGRULAMA BASARISIZ` ile çıkar.
 - **Özel anahtar proje klasörünün dışındadır:** `%USERPROFILE%\.spotify-lyrics-status\author-private-key.pem` — zip'e/paylaşıma girmez, kimseyle paylaşılmaz. Yeni imza için: `node tools\sign-integrity.mjs` (plugin dosyaları her değiştiğinde çalıştırılmalı).

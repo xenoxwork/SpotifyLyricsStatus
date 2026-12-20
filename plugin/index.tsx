@@ -26,7 +26,7 @@ import { applyUpdate, checkForUpdate, relaunchDiscord, UpdateCheck } from "./upd
 
 const logger = new Logger("SpotifyLyricsStatus");
 
-export const PLUGIN_VERSION = "1.2.1";
+export const PLUGIN_VERSION = "1.3.0";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -57,11 +57,13 @@ async function verifyIntegrity() {
             base64ToBytes(INTEGRITY.signature) as BufferSource,
             new TextEncoder().encode(integrityPayload())
         );
-        integrityStatus = ok ? "verified" : "failed";
+        // The signed manifest must also describe exactly this build (version + author).
+        const consistent = ok && INTEGRITY.version === PLUGIN_VERSION && INTEGRITY.author === "kutsalxenox";
+        integrityStatus = consistent ? "verified" : "failed";
     } catch {
         integrityStatus = "unsupported";
     }
-    log(`Authorship signature: ${integrityStatus} (${INTEGRITY.author}, v${INTEGRITY.version})`);
+    log(`Authorship signature: ${integrityStatus} (${INTEGRITY.author}, v${INTEGRITY.version}, fp ${INTEGRITY.fingerprint})`);
 }
 
 /** 250 ms keeps the displayed line within a quarter second of the music. */
@@ -852,7 +854,7 @@ function LivePreview() {
     const writesLastMinute = state.writeTimes.filter(t => t >= cutoff).length;
 
     const integrityLabel = integrityStatus === "verified"
-        ? `${INTEGRITY.author} ✓ (Ed25519 imzası doğrulandı)`
+        ? `${INTEGRITY.author} ✓ (Ed25519 imzası doğrulandı) · parmak izi: ${INTEGRITY.fingerprint}`
         : integrityStatus === "checking"
             ? "kontrol ediliyor…"
             : integrityStatus === "unsupported"

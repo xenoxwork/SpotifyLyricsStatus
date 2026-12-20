@@ -171,7 +171,7 @@ export async function checkForUpdate(
     const currentVersion = INTEGRITY.version;
     try {
         const manifest = await downloadUpdateManifest(repo, branch);
-        const verdict = verifyUpdateManifest(manifest, INTEGRITY.publicKey);
+        const verdict = verifyUpdateManifest(manifest, INTEGRITY.publicKey, { author: INTEGRITY.author, discordId: INTEGRITY.discordId });
         if (!verdict.ok) {
             return { status: "error", currentVersion, error: `İmza doğrulanamadı: ${verdict.reason}` };
         }
@@ -205,7 +205,7 @@ export async function applyUpdate(
     const currentVersion = INTEGRITY.version;
     try {
         const manifest = await downloadUpdateManifest(repo, branch);
-        const verdict = verifyUpdateManifest(manifest, INTEGRITY.publicKey);
+        const verdict = verifyUpdateManifest(manifest, INTEGRITY.publicKey, { author: INTEGRITY.author, discordId: INTEGRITY.discordId });
         if (!verdict.ok) return { ok: false, message: `Güncelleme reddedildi: ${verdict.reason}` };
         if (compareVersions(manifest.version, currentVersion) <= 0) {
             return { ok: false, message: `Zaten güncel (v${currentVersion})` };

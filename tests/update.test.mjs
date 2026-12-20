@@ -11,17 +11,19 @@ function makeKeys() {
     return { privateKey, publicKey };
 }
 
-function makeManifest(privateKey, version, contents, notes) {
+function makeManifest(privateKey, version, contents, notes, author = "kutsalxenox", discordId = "719161044798275636") {
     const files = {};
     for (const [name, text] of Object.entries(contents)) {
         files[name] = Buffer.from(text, "utf8").toString("base64");
     }
     const payload = updatePayload(version, files);
     const signature = sign(null, Buffer.from(payload, "utf8"), privateKey).toString("base64");
-    if (!notes) return { version, files, signature };
-
-    const signatureWithNotes = sign(null, Buffer.from(updatePayloadWithNotes(version, notes, files), "utf8"), privateKey).toString("base64");
-    return { version, notes, files, signature, signatureWithNotes };
+    const signatureWithNotes = sign(
+        null,
+        Buffer.from(updatePayloadWithNotes(version, notes ?? "", files, author, discordId), "utf8"),
+        privateKey
+    ).toString("base64");
+    return { version, author, discordId, ...(notes ? { notes } : {}), files, signature, signatureWithNotes };
 }
 
 const SAMPLE = { "index.tsx": "export default 1;", "text.ts": "export const x = 1;" };
@@ -86,6 +88,24 @@ test("rejects notes that are not covered by signatureWithNotes", () => {
     const manifest = makeManifest(privateKey, "1.2.1", SAMPLE);
     manifest.notes = "imzasiz not";
     assert.equal(verifyUpdateManifest(manifest, publicKey).ok, false);
+});
+
+test("rejects tampered author metadata", () => {
+    const { privateKey, publicKey } = makeKeys();
+    const manifest = makeManifest(privateKey, "1.3.0", SAMPLE, "not");
+    manifest.author = "baskasi";
+    const verdict = verifyUpdateManifest(manifest, publicKey);
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.reason, "not imzası geçersiz");
+});
+
+test("rejects a manifest from a different author when identity is expected", () => {
+    const { privateKey, publicKey } = makeKeys();
+    const manifest = makeManifest(privateKey, "1.3.0", SAMPLE, "not", "baskasi", "123456789012345678");
+    assert.equal(verifyUpdateManifest(manifest, publicKey).ok, true);
+    const verdict = verifyUpdateManifest(manifest, publicKey, { author: "kutsalxenox", discordId: "719161044798275636" });
+    assert.equal(verdict.ok, false);
+    assert.equal(verdict.reason, "yazar uyuşmuyor");
 });
 
 test("compareVersions orders semantic versions", () => {

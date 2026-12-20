@@ -50,8 +50,11 @@ const fileNames = Object.keys(files).sort(compare);
 const payload = `SpotifyLyricsStatus|${AUTHOR}|${DISCORD_ID}|${version}|` +
     fileNames.map(name => `${name}:${files[name]}`).join("\n");
 const signature = sign(null, Buffer.from(payload, "utf8"), privateKey).toString("base64");
+// Short public fingerprint of the signature: shown in the plugin settings and on the website
+// so users can compare that both are the same signed build.
+const fingerprint = createHash("sha256").update(signature).digest("hex").slice(0, 16).toUpperCase();
 
-const manifest = { author: AUTHOR, discordId: DISCORD_ID, version, algorithm: "Ed25519", publicKey, files, signature };
+const manifest = { author: AUTHOR, discordId: DISCORD_ID, version, algorithm: "Ed25519", publicKey, fingerprint, files, signature };
 writeFileSync(join(root, "integrity.json"), JSON.stringify(manifest, null, 4) + "\n");
 
 const filesBlock = fileNames
@@ -72,6 +75,7 @@ export const INTEGRITY = {
     version: ${JSON.stringify(version)},
     algorithm: "Ed25519",
     publicKey: ${JSON.stringify(publicKey)},
+    fingerprint: ${JSON.stringify(fingerprint)},
     files: {
 ${filesBlock}
     },

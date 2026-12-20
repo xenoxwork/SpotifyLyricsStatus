@@ -47,16 +47,23 @@ const privateKey = createPrivateKey(readFileSync(keyPath));
 const signature = sign(null, Buffer.from(payload, "utf8"), privateKey).toString("base64");
 const notes = process.argv.slice(2).join(" ").trim();
 
-// Second signature covers the release notes too, so update.json text cannot be tampered with.
-const signatureWithNotes = notes
-    ? sign(null, Buffer.from(`${payload}|notes:${notes}`, "utf8"), privateKey).toString("base64")
-    : undefined;
+const AUTHOR = "kutsalxenox";
+const DISCORD_ID = "719161044798275636";
+// Second signature covers release notes + author metadata too, so update.json text cannot be tampered with.
+const signatureWithNotes = sign(
+    null,
+    Buffer.from(`${payload}|notes:${notes}|author:${AUTHOR}|discord:${DISCORD_ID}`, "utf8"),
+    privateKey
+).toString("base64");
 
 const manifest = {
     version,
-    ...(notes ? { notes, signatureWithNotes } : {}),
+    author: AUTHOR,
+    discordId: DISCORD_ID,
+    ...(notes ? { notes } : {}),
     files,
     signature,
+    signatureWithNotes,
 };
 writeFileSync(join(root, "update.json"), JSON.stringify(manifest, null, 2) + "\n");
 

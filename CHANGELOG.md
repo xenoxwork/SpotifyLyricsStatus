@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-20
+
+- **GitHub Pages sitesi** (`docs/`): tanıtım, özellikler, kurulum, ayarlar, güvenlik/doğrulama bölümleri; kopyalanan metne otomatik telif atfı eklenir; parmak izi sitede gösterilir.
+- **İmza güçlendirmesi:** `update.json` artık `author` + `discordId` alanlarını da taşır ve bunlar ikinci imzayla (`signatureWithNotes`) korunur; istemci bu bilgileri gömülü `INTEGRITY` ile karşılaştırır (farklı yazar → `yazar uyuşmuyor`).
+- **Parmak izi:** `integrity.json` + `plugin/integrity.ts` + site aynı `fingerprint` değerini (imzanın ilk 16 hex'i) gösterir; ayarlardaki canlı önizlemede görünür.
+- **Çalışma anı tutarlılık kontrolü:** imza geçerli olsa bile `INTEGRITY.version !== PLUGIN_VERSION` veya yazar farklıysa doğrulama başarısız sayılır.
+- 43 test.
+
 ## 1.2.1 — 2026-12-20
 
 - **Güncelleme kontrolü artık saatte bir** (başarılı kontrolden sonra 60 dk; hata olursa sonraki açılışta tekrar denenir).
