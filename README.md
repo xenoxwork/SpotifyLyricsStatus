@@ -5,8 +5,9 @@
 Spotify'da çalan şarkının **o anki söz satırını** Discord özel durumunda (custom status) anlık gösteren **Vencord** eklentisi (userplugin).
 
 - **Yapımcı:** kutsalxenox — Discord ID `719161044798275636`
-- **Sürüm:** 1.3.0 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
+- **Sürüm:** 1.4.0 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
 - **Site:** https://xenoxwork.github.io/SpotifyLyricsStatus/ (GitHub Pages, kaynak: `docs/`)
+- **Sürümler:** https://github.com/xenoxwork/SpotifyLyricsStatus/releases (her sürüm otomatik GitHub Release + ZIP + `update.json`)
 - **Lisans:** GPL-3.0-or-later ([LICENSE](LICENSE))
 
 ```
@@ -32,6 +33,8 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 - **Yayıncı modu koruması** — yayıncı modu açıkken duruma dokunulmaz.
 - **Vencord Toolbox aksiyonları** — "Sözleri yenile", "Durumu geri yükle ve duraklat".
 - **Uzak güncelleme (GitHub + Ed25519 imza)** — plugin açılışta `update.json`'u kontrol eder; güncelleme yalnızca yapımcının özel anahtarıyla imzalanmışsa kurulur (ayarlardan tek tıkla kontrol + kur + yeniden başlat).
+- **Otomatik GitHub Releases** — `plugin/index.tsx` içindeki `PLUGIN_VERSION` değişip push edilince `.github/workflows/release.yml` aynı sürüm için Release (ZIP kaynak + `update.json`) oluşturur.
+- **Anonim aktif kullanıcı sayacı** — plugin saatte en fazla bir kez anonim bir sayaç pingi atar (`shareAnonymousStats`, kapatılabilir); sitede "son 1 saatte aktif" olarak görünür. Hiçbir kimlik gönderilmez.
 - **Canlı önizleme** — plugin ayarlarında şarkı, konum, söz durumu, aktif satır, çeviri ve o anki durum görünür.
 
 ---

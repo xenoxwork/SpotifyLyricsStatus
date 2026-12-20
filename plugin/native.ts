@@ -20,6 +20,9 @@ import { compareVersions, UpdateManifest, verifyUpdateManifest } from "./updateC
 const LRCLIB_ORIGIN = "https://lrclib.net";
 const LYRICA_ORIGIN = "https://lyrica.thororen.com";
 const TRANSLATE_ORIGIN = "https://translate-pa.googleapis.com";
+const COUNTER_ORIGIN = "https://abacus.jasoncameron.dev";
+const COUNTER_NAMESPACE = "spotifylyricsstatus";
+const COUNTER_KEY = /^[a-z0-9-]{1,64}$/;
 /** Public web-client key the Vencord Translate plugin also uses. */
 const TRANSLATE_KEY = "AIzaSyDLEeFI5OtFBwYBIoK_jj5m32rZK5CkCXA";
 const USER_AGENT = "SpotifyLyricsStatus/1.2.0 (Vencord userplugin)";
@@ -276,4 +279,29 @@ export async function applyUpdate(
 export function relaunchDiscord() {
     app.relaunch();
     app.exit(0);
+}
+
+/* ------------------------------------------------------------------ anonymous active-user counter */
+
+/**
+ * Increments one hourly bucket on the public counter service (abacus.jasoncameron.dev).
+ * No identifiers are sent — just "one plugin instance was active in this UTC hour".
+ */
+export async function pingCounter(_event: IpcMainInvokeEvent, key: string): Promise<boolean> {
+    if (typeof key !== "string" || !COUNTER_KEY.test(key)) {
+        throw new Error("Invalid counter key");
+    }
+
+    try {
+        const res = await fetch(`${COUNTER_ORIGIN}/hit/${COUNTER_NAMESPACE}/${key}`, {
+            headers: {
+                "Accept": "application/json",
+                "User-Agent": USER_AGENT,
+            },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        return res.ok;
+    } catch {
+        return false;
+    }
 }

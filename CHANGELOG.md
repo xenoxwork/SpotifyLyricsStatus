@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — 2026-12-20
+
+- **Otomatik GitHub Releases**: `.github/workflows/release.yml` — `PLUGIN_VERSION` değişince aynı sürüm için Release (kaynak ZIP + `update.json`) oluşturur; sürüm notları CHANGELOG'dan alınır.
+- **Anonim aktif kullanıcı sayacı**: plugin saatte en fazla bir kez `abacus.jasoncameron.dev` üzerindeki saatlik kovaya anonim ping atar (`shareAnonymousStats` ayarı, varsayılan açık); sitede "son 1 saatte aktif" sayısı görünür. Kimlik/ID gönderilmez.
+- **Yeni site tasarımı** (`docs/`): animasyonlu durum kartı, canlı istatistikler (aktif kullanıcı + GitHub indirme sayısı), Releases listesi, CSP meta etiketi, kopyalamaya telif atfı.
+- 43 test.
+
 ## 1.3.0 — 2026-12-20
 
 - **GitHub Pages sitesi** (`docs/`): tanıtım, özellikler, kurulum, ayarlar, güvenlik/doğrulama bölümleri; kopyalanan metne otomatik telif atfı eklenir; parmak izi sitede gösterilir.

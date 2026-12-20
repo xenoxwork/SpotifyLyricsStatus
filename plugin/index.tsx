@@ -12,7 +12,7 @@ import { get as dataGet, set as dataSet } from "@api/DataStore";
 import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import { Logger } from "@utils/Logger";
-import definePlugin, { OptionType } from "@utils/types";
+import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { showToast, StreamerModeStore, useEffect, useState } from "@webpack/common";
 
 import { INTEGRITY, integrityPayload } from "./integrity";
@@ -26,7 +26,9 @@ import { applyUpdate, checkForUpdate, relaunchDiscord, UpdateCheck } from "./upd
 
 const logger = new Logger("SpotifyLyricsStatus");
 
-export const PLUGIN_VERSION = "1.3.0";
+const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
+
+export const PLUGIN_VERSION = "1.4.0";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -179,6 +181,11 @@ export const settings = definePluginSettings({
         description: "Açılışta güncelleme kontrolü yap (saatte en fazla bir kez bildirim)",
         default: true,
     },
+    shareAnonymousStats: {
+        type: OptionType.BOOLEAN,
+        description: "Saatte bir anonim sayaç pingi gönder — sitedeki 'son 1 saatte aktif' sayısı için (hiçbir kimlik gönderilmez)",
+        default: true,
+    },
     debug: {
         type: OptionType.BOOLEAN,
         description: "Konsola ayrıntılı log yaz",
@@ -256,6 +263,7 @@ function createInitialState(): RuntimeState {
 const state: RuntimeState = createInitialState();
 let timer: ReturnType<typeof setInterval> | undefined;
 let updateCheckTimer: ReturnType<typeof setTimeout> | undefined;
+let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 
 function log(...args: any[]) {
     if (settings.store.debug) logger.info(...args);
@@ -740,6 +748,32 @@ function describeLyrics(lyrics: LyricsResult | null): string {
 
 const LAST_UPDATE_CHECK_KEY = "SpotifyLyricsStatus_update_check_v2";
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+const LAST_PING_KEY = "SpotifyLyricsStatus_ping_v1";
+
+function getHourBucket(): string {
+    const now = new Date();
+    return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}${String(now.getUTCHours()).padStart(2, "0")}`;
+}
+
+/**
+ * Anonymous active-user heartbeat: increments the current UTC hour bucket at most once per hour.
+ * Nothing identifying is sent — no user id, no install id, no IP stored by us.
+ */
+async function sendHeartbeat() {
+    if (!settings.store.shareAnonymousStats) return;
+
+    try {
+        const bucket = getHourBucket();
+        const last = await dataGet<string>(LAST_PING_KEY);
+        if (last === bucket) return;
+
+        const ok = await Native.pingCounter(`active-${bucket}`);
+        if (ok) await dataSet(LAST_PING_KEY, bucket);
+        log("Heartbeat:", ok ? "ok" : "failed", bucket);
+    } catch (e) {
+        log("Heartbeat failed:", String(e));
+    }
+}
 
 function getUpdateRepo(): string {
     return (settings.store.updateRepo ?? "").trim();
@@ -899,6 +933,8 @@ export default definePlugin({
         void verifyIntegrity();
         void prunePersistedLyrics();
         updateCheckTimer = setTimeout(() => { void autoCheckForUpdate(); }, 10_000);
+        setTimeout(() => { void sendHeartbeat(); }, 20_000);
+        heartbeatTimer = setInterval(() => { void sendHeartbeat(); }, 30 * 60 * 1000);
         timer = setInterval(tick, TICK_MS);
         void Promise.race([
             restorePersistedState(),
@@ -917,6 +953,10 @@ export default definePlugin({
         if (updateCheckTimer !== undefined) {
             clearTimeout(updateCheckTimer);
             updateCheckTimer = undefined;
+        }
+        if (heartbeatTimer !== undefined) {
+            clearInterval(heartbeatTimer);
+            heartbeatTimer = undefined;
         }
 
         state.lyricsToken++;

@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugin/index.tsx"
+      - "update.json"
+      - "CHANGELOG.md"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version from plugin/index.tsx
+        id: ver
+        run: |
+          V=$(grep -oE 'PLUGIN_VERSION = "[0-9]+\.[0-9]+\.[0-9]+"' plugin/index.tsx | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          if [ -z "$V" ]; then echo "PLUGIN_VERSION not found"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
+      - name: Does the release already exist?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.ver.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release assets
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          mkdir -p release-assets
+          cp update.json release-assets/update.json
+          git archive --format=zip --prefix="SpotifyLyricsStatus-${{ steps.ver.outputs.tag }}/" \
+            -o "release-assets/SpotifyLyricsStatus-${{ steps.ver.outputs.tag }}.zip" HEAD
+          ls -la release-assets
+
+      - name: Extract release notes from CHANGELOG.md
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          awk -v ver="${{ steps.ver.outputs.version }}" '
+            $0 ~ "^## " ver "([[:space:]]|$)" { flag = 1; next }
+            flag && /^## / { flag = 0 }
+            flag { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "SpotifyLyricsStatus ${{ steps.ver.outputs.tag }}" > release-notes.md; fi
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" release-assets/* \
+            --title "SpotifyLyricsStatus ${{ steps.ver.outputs.tag }}" \
+            --notes-file release-notes.md

@@ -4,23 +4,185 @@
 (function () {
     "use strict";
 
-    // The public fingerprint of the signed authorship manifest. It is replaced at build time
-    // (tools/build-site.mjs) and matches the "parmak izi" shown in the plugin settings.
-    var FINGERPRINT = "6C7C7A19D1ECE760";
-    var ATTRIBUTION = "\n\n— SpotifyLyricsStatus · © 2026 kutsalxenox · https://github.com/xenoxwork/SpotifyLyricsStatus";
+    // Replaced at build time by tools/build-site.mjs — matches the "parmak izi" in the plugin settings.
+    var FINGERPRINT = "A0E241345244A4B7";
+    var REPO = "xenoxwork/SpotifyLyricsStatus";
+    var COUNTER_NS = "spotifylyricsstatus";
+    var ATTRIBUTION = "\n\n— SpotifyLyricsStatus · © 2026 kutsalxenox · https://github.com/" + REPO;
 
+    var $ = function (id) { return document.getElementById(id); };
+
+    /* ---------- fingerprint ---------- */
     function fillFingerprint() {
-        var nodes = document.querySelectorAll("#fingerprint, #fingerprint2");
-        for (var i = 0; i < nodes.length; i++) {
-            if (FINGERPRINT && FINGERPRINT !== "6C7C7A19D1ECE760") {
-                nodes[i].textContent = FINGERPRINT;
-            } else {
-                nodes[i].textContent = "bkz. integrity.json";
-            }
+        var ids = ["stat-fp", "fp-inline", "fp-footer"];
+        for (var i = 0; i < ids.length; i++) {
+            var el = $(ids[i]);
+            if (!el) continue;
+            el.textContent = FINGERPRINT && FINGERPRINT !== "A0E241345244A4B7" ? FINGERPRINT : "integrity.json";
         }
     }
 
-    // Copying text from the page keeps the original attribution attached.
+    /* ---------- hero: animated lyric line ---------- */
+    var LYRICS = [
+        "Never gonna give you up, never gonna let you down",
+        "Şehrin ışıkları sönüyor, biz hâlâ yoldayız",
+        "Sadece orda bi dur",
+        "Tengo solo una mentalité",
+        "Benim tek bir düşünce yapım var."
+    ];
+
+    function startLyricAnimation() {
+        var line = $("lyric-line");
+        var bar = $("lyric-progress");
+        if (!line) return;
+
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) { line.textContent = LYRICS[0]; return; }
+
+        var index = 0;
+        var swap = function (text) {
+            line.classList.add("swap");
+            window.setTimeout(function () {
+                line.textContent = text;
+                line.classList.remove("swap");
+            }, 350);
+            if (bar) {
+                bar.classList.remove("run");
+                void bar.offsetWidth; // restart the CSS animation
+                bar.classList.add("run");
+            }
+        };
+
+        swap(LYRICS[0]);
+        window.setInterval(function () {
+            index = (index + 1) % LYRICS.length;
+            swap(LYRICS[index]);
+        }, 3200);
+    }
+
+    /* ---------- live stats ---------- */
+    function hourBucket(date) {
+        return String(date.getUTCFullYear()) +
+            String(date.getUTCMonth() + 1).padStart(2, "0") +
+            String(date.getUTCDate()).padStart(2, "0") +
+            String(date.getUTCHours()).padStart(2, "0");
+    }
+
+    function getCounter(key) {
+        return fetch("https://abacus.jasoncameron.dev/get/" + COUNTER_NS + "/" + key, { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { return j && typeof j.value === "number" ? j.value : 0; })
+            .catch(function () { return 0; });
+    }
+
+    function loadActiveUsers() {
+        var el = $("stat-active");
+        if (!el) return;
+        var now = new Date();
+        var prev = new Date(now.getTime() - 3600 * 1000);
+        Promise.all([getCounter("active-" + hourBucket(now)), getCounter("active-" + hourBucket(prev))])
+            .then(function (values) {
+                var total = values[0] + values[1];
+                el.textContent = total > 0 ? String(total) : "0";
+            })
+            .catch(function () { el.textContent = "—"; });
+    }
+
+    function formatDate(iso) {
+        try {
+            var d = new Date(iso);
+            return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" });
+        } catch (e) { return ""; }
+    }
+
+    function formatSize(bytes) {
+        if (!bytes) return "";
+        if (bytes > 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+        return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+
+    function loadReleases() {
+        var list = $("release-list");
+        if (!list) return;
+
+        fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=6", { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)); })
+            .then(function (releases) {
+                if (!Array.isArray(releases) || releases.length === 0) {
+                    list.innerHTML = "";
+                    var empty = document.createElement("li");
+                    empty.className = "release release-empty";
+                    empty.textContent = "Henüz yayınlanmış sürüm yok.";
+                    list.appendChild(empty);
+                    return;
+                }
+
+                var totalDownloads = 0;
+                var latest = releases[0];
+                var versionEl = $("stat-version");
+                var dateEl = $("stat-date");
+                if (versionEl) versionEl.textContent = latest.tag_name || latest.name || "—";
+                if (dateEl) dateEl.textContent = formatDate(latest.published_at);
+
+                list.innerHTML = "";
+                releases.forEach(function (rel) {
+                    var downloads = 0;
+                    (rel.assets || []).forEach(function (a) { downloads += a.download_count || 0; });
+                    totalDownloads += downloads;
+
+                    var li = document.createElement("li");
+                    li.className = "release";
+
+                    var main = document.createElement("div");
+                    main.className = "release-main";
+                    var tag = document.createElement("span");
+                    tag.className = "release-tag";
+                    tag.textContent = rel.tag_name || rel.name || "sürüm";
+                    var name = document.createElement("span");
+                    name.className = "release-name";
+                    name.textContent = rel.name || "";
+                    main.appendChild(tag);
+                    main.appendChild(name);
+
+                    var meta = document.createElement("div");
+                    meta.className = "release-meta";
+                    var date = document.createElement("span");
+                    date.textContent = formatDate(rel.published_at);
+                    var size = document.createElement("span");
+                    var zip = (rel.assets || []).filter(function (a) { return /\.zip$/i.test(a.name); })[0];
+                    size.textContent = zip ? formatSize(zip.size) : "";
+                    var dl = document.createElement("span");
+                    dl.textContent = downloads + " indirme";
+                    meta.appendChild(date);
+                    if (size.textContent) meta.appendChild(size);
+                    meta.appendChild(dl);
+
+                    var link = document.createElement("a");
+                    link.className = "btn btn-small btn-ghost";
+                    link.href = rel.html_url;
+                    link.target = "_blank";
+                    link.rel = "noopener";
+                    link.textContent = "İndir";
+
+                    li.appendChild(main);
+                    li.appendChild(meta);
+                    li.appendChild(link);
+                    list.appendChild(li);
+                });
+
+                var dlEl = $("stat-downloads");
+                if (dlEl) dlEl.textContent = String(totalDownloads);
+            })
+            .catch(function () {
+                list.innerHTML = "";
+                var li = document.createElement("li");
+                li.className = "release release-empty";
+                li.textContent = "Sürüm listesi yüklenemedi — GitHub Releases sayfasına bakabilirsin.";
+                list.appendChild(li);
+            });
+    }
+
+    /* ---------- copy keeps attribution ---------- */
     document.addEventListener("copy", function (event) {
         var selection = window.getSelection && window.getSelection();
         var text = selection ? selection.toString() : "";
@@ -30,4 +192,7 @@
     });
 
     fillFingerprint();
+    startLyricAnimation();
+    loadActiveUsers();
+    loadReleases();
 })();
