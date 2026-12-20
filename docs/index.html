@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="sec-mode snap">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,6 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>SpotifyLyricsStatus — Spotify sözleri Discord durumunda</title>
 <meta name="description" content="Spotify'da çalan şarkının o anki söz satırını Discord özel durumunda gösteren Vencord eklentisi. LRCLIB + Lyrica, Türkçe çeviri, Ed25519 imzalı, GitHub Releases ve uzaktan güncelleme.">
+<meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#050508">
 <meta property="og:title" content="SpotifyLyricsStatus — Vencord userplugin">
 <meta property="og:description" content="Spotify'da çalan şarkının sözleri Discord durumunda, satır satır.">
@@ -14,231 +15,256 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231ed760'/%3E%3Cpath d='M40 12v26.5a8.5 8.5 0 1 1-4.5-7.4V21l-14 3.2v20.3a8.5 8.5 0 1 1-4.5-7.4V18.6z' fill='%23050508'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/doto-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked in-cascade cfx-twin wfx-twin bgfx-dots dotscreen-all glow-name dots-right has-dots rv-pop">
 <!-- © 2026 kutsalxenox · SpotifyLyricsStatus · GPL-3.0-or-later · https://github.com/xenoxwork/SpotifyLyricsStatus -->
 
 <div class="bg" aria-hidden="true">
-  <span class="blob b1"></span>
-  <span class="blob b2"></span>
-  <span class="blob b3"></span>
-  <span class="grain"></span>
-  <span class="vignette"></span>
+  <div class="bg-dim"></div>
+  <div class="bg-overlay"></div>
 </div>
-<canvas class="fx" id="fx" aria-hidden="true"></canvas>
+<canvas class="viz-page viz-nebula" id="viz-page" aria-hidden="true"></canvas>
 
-<div class="intro" id="intro" aria-hidden="true">
-  <div class="intro-box">
-    <span class="intro-logo">
-      <svg viewBox="0 0 64 64" width="52" height="52"><rect width="64" height="64" rx="16" fill="#1ed760"/><path d="M40 12v26.5a8.5 8.5 0 1 1-4.5-7.4V21l-14 3.2v20.3a8.5 8.5 0 1 1-4.5-7.4V18.6z" fill="#050508"/></svg>
-    </span>
-    <span class="intro-name">SpotifyLyricsStatus</span>
-    <span class="intro-bar"><i></i></span>
-  </div>
+<div class="enter es-katana" id="enter" role="button" tabindex="0" aria-label="Sayfaya girmek için tıkla">
+  <span class="enter-box"><span class="enter-text" dir="auto">click here</span></span>
 </div>
 
-<header class="dock glass" id="top">
-  <a class="dock-logo" href="#top" aria-label="SpotifyLyricsStatus">
-    <span class="logo-mark" aria-hidden="true">
-      <svg viewBox="0 0 64 64" width="24" height="24"><rect width="64" height="64" rx="16" fill="#1ed760"/><path d="M40 12v26.5a8.5 8.5 0 1 1-4.5-7.4V21l-14 3.2v20.3a8.5 8.5 0 1 1-4.5-7.4V18.6z" fill="#050508"/></svg>
-    </span>
-    <span class="dock-name">SpotifyLyricsStatus</span>
+<div class="tr">
+  <a class="views" id="gh-pill" href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener" data-tip="GitHub deposu">
+    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+    <span id="gh-stars">GitHub</span>
   </a>
-  <nav class="dock-links" aria-label="Bölümler">
-    <a href="#ozellikler">Özellikler</a>
-    <a href="#nasil">Nasıl çalışır</a>
-    <a href="#kurulum">Kurulum</a>
-    <a href="#guvenlik">Güvenlik</a>
-    <a href="#surumler">Sürümler</a>
-  </nav>
-  <div class="dock-cta">
-    <a class="btn btn-sm btn-ghost" href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">GitHub</a>
-    <a class="btn btn-sm btn-primary" href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest" target="_blank" rel="noopener">İndir</a>
-  </div>
-</header>
+</div>
 
-<nav class="dots" aria-label="Sayfa bölümleri">
-  <a href="#top" data-dot="top" aria-label="Başlangıç" aria-current="true"></a>
-  <a href="#ozellikler" data-dot="ozellikler" aria-label="Özellikler"></a>
-  <a href="#nasil" data-dot="nasil" aria-label="Nasıl çalışır"></a>
-  <a href="#kurulum" data-dot="kurulum" aria-label="Kurulum"></a>
-  <a href="#guvenlik" data-dot="guvenlik" aria-label="Güvenlik"></a>
-  <a href="#surumler" data-dot="surumler" aria-label="Sürümler"></a>
-  <a href="#sss" data-dot="sss" aria-label="SSS"></a>
-</nav>
+<main class="wrap">
 
-<main>
-  <section class="hero" id="hero">
-    <div class="card-stage" id="tilt">
-      <div class="card-fx" aria-hidden="true"></div>
-      <article class="profile-card glass">
-        <div class="avatar" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="56" height="56"><rect width="64" height="64" rx="18" fill="#1ed760"/><path d="M40 12v26.5a8.5 8.5 0 1 1-4.5-7.4V21l-14 3.2v20.3a8.5 8.5 0 1 1-4.5-7.4V18.6z" fill="#050508"/></svg>
+  <section class="psec psec-hero" id="sec-0" aria-label="SpotifyLyricsStatus">
+    <article class="card" id="card">
+      <span class="card-fx" aria-hidden="true"></span>
+      <div class="vchip" role="img" data-tip="Son 10 dakikada aktif cihazlar" aria-label="Aktif cihazlar">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg>
+        <span id="chip-active">—</span>
+      </div>
+
+      <header class="head">
+        <div class="avatar-wrap">
+          <span class="avatar avatar-fallback" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="64" height="64"><path d="M40 12v26.5a8.5 8.5 0 1 1-4.5-7.4V21l-14 3.2v20.3a8.5 8.5 0 1 1-4.5-7.4V18.6z" fill="#050508"/></svg>
+          </span>
         </div>
-        <h1 class="pname" data-text="SpotifyLyricsStatus">SpotifyLyricsStatus</h1>
-        <div class="badges">
-          <span class="badge b-green">Vencord userplugin</span>
-          <span class="badge b-plain" id="hero-version">v1.5.1</span>
-          <span class="badge b-plain">Ed25519 imzalı</span>
-          <span class="badge b-plain">GPL-3.0</span>
-        </div>
-        <p class="bio">Spotify'da çalan şarkının <b>o anki söz satırı</b> Discord durumunda. Şarkı adı değil — dinlediğin satır. Söz değiştiği anda (≤ 250 ms) durumun da değişir.</p>
-
-        <div class="widgets">
-          <div class="widget w-status">
-            <div class="w-head">
-              <span class="w-ico w-ico-status" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-              </span>
-              <span class="w-title">Custom Status</span>
-              <span class="w-live"><i></i>canlı</span>
+        <div class="head-text">
+          <div class="name-row">
+            <div class="name-tip" tabindex="0" data-tip="SpotifyLyricsStatus · Vencord userplugin">
+              <h1 class="name" id="name"><span class="name-text">SpotifyLyricsStatus</span></h1>
             </div>
-            <div class="w-status-line">
-              <span class="w-dot" aria-hidden="true"></span>
-              <span class="w-lyric" id="lyric-line">Never gonna give you up, never gonna let you down</span>
-            </div>
-            <div class="w-bar"><span id="lyric-progress"></span></div>
           </div>
+          <div class="badges">
+            <span class="badge-pill b-green">Vencord userplugin</span>
+            <span class="badge-pill" id="hero-version">v1.5.1</span>
+            <span class="badge-pill">Ed25519 imzalı</span>
+            <span class="badge-pill">GPL-3.0</span>
+          </div>
+        </div>
+      </header>
 
-          <div class="widget w-spotify">
-            <div class="w-head">
-              <span class="w-ico w-ico-spotify" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M7 9.6c3.4-.9 7-.5 9.9 1.2M7.6 12.6c2.8-.7 5.6-.4 7.8 1M8.2 15.4c2.1-.5 4.2-.3 5.9.8" fill="none" stroke="#050508" stroke-width="1.6" stroke-linecap="round"/></svg>
-              </span>
-              <span class="w-title w-title-green">Listening to Spotify</span>
-            </div>
-            <div class="w-track">Rick Astley — Never Gonna Give You Up</div>
+      <div class="desc" id="desc">Spotify'da çalan şarkının <b>o anki söz satırı</b> Discord durumunda. Şarkı adı değil — dinlediğin satır.</div>
+
+      <div class="meta">
+        <span class="also">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>
+          diğer adıyla <b>@kutsalxenox</b>
+        </span>
+      </div>
+
+      <div class="widgets">
+        <div class="widget w-status">
+          <span class="w-brand" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="#5865f2"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+            <span class="w-brand-name">Discord</span>
+          </span>
+          <span class="w-media" aria-hidden="true">
+            <span class="w-icon w-icon-status">
+              <svg viewBox="0 0 64 64" width="34" height="34"><path d="M40 12v26.5a8.5 8.5 0 1 1-4.5-7.4V21l-14 3.2v20.3a8.5 8.5 0 1 1-4.5-7.4V18.6z" fill="#050508"/></svg>
+            </span>
+          </span>
+          <div class="w-body">
+            <span class="w-title">Custom Status <i class="w-live" aria-hidden="true"></i></span>
+            <span class="w-lyric" id="lyric-line">Never gonna give you up, never gonna let you down</span>
+            <span class="w-bar" aria-hidden="true"><span id="lyric-progress"></span></span>
           </div>
         </div>
 
-        <div class="links">
-          <a class="btn btn-primary" href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Son sürümü indir
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">GitHub Deposu</a>
-          <a class="btn btn-ghost" href="#kurulum">Kurulum</a>
+        <div class="widget w-spotify">
+          <span class="w-brand" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M7 9.6c3.4-.9 7-.5 9.9 1.2M7.6 12.6c2.8-.7 5.6-.4 7.8 1M8.2 15.4c2.1-.5 4.2-.3 5.9.8" fill="none" stroke="#050508" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="w-brand-name">Spotify</span>
+          </span>
+          <span class="w-media" aria-hidden="true">
+            <span class="w-icon w-icon-art">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+            </span>
+          </span>
+          <div class="w-body">
+            <span class="w-title">Listening to Spotify</span>
+            <span class="w-sub">Rick Astley — Never Gonna Give You Up</span>
+          </div>
         </div>
-        <p class="meta-line">Windows · Discord masaüstü · Yapımcı: <b>kutsalxenox</b></p>
-      </article>
-    </div>
-    <a class="scroll-hint" href="#ozellikler">kaydır <span aria-hidden="true">↓</span></a>
+      </div>
+
+      <div class="links">
+        <a class="link-btn link-primary" href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          <span>Son sürümü indir</span>
+          <svg class="icon link-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        </a>
+        <a class="link-btn" href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <span>GitHub deposu</span>
+          <svg class="icon link-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        </a>
+        <a class="link-btn" href="#sec-4" data-go="sec-4">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Kurulum</span>
+          <svg class="icon link-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </a>
+      </div>
+    </article>
+
+    <a class="sec-hint" href="#sec-1" data-go="sec-1">
+      <span>Scroll for more</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </a>
   </section>
 
-  <section class="wrap stats" aria-label="Canlı istatistikler">
-    <div class="stat glass">
-      <span class="stat-label">Şu an aktif</span>
-      <span class="stat-value" id="stat-active">—</span>
-      <span class="stat-hint">son 10 dk · anonim sayaç</span>
-    </div>
-    <div class="stat glass">
-      <span class="stat-label">Toplam indirme</span>
-      <span class="stat-value" id="stat-downloads">—</span>
-      <span class="stat-hint">GitHub Releases</span>
-    </div>
-    <div class="stat glass">
-      <span class="stat-label">Son sürüm</span>
-      <span class="stat-value" id="stat-version">—</span>
-      <span class="stat-hint" id="stat-date">GitHub</span>
-    </div>
-    <div class="stat glass">
-      <span class="stat-label">İmza</span>
-      <span class="stat-value stat-mono" id="stat-fp">E78AD558C8E431F4</span>
-      <span class="stat-hint">Ed25519 parmak izi</span>
-    </div>
-  </section>
-
-  <section class="wrap section" id="ozellikler">
-    <div class="section-head">
-      <p class="eyebrow">Özellikler</p>
-      <h2>Tek işi iyi yapan eklenti</h2>
-      <p class="section-sub">Doğru satırı, doğru anda durumda göstermek — ve bunu yaparken Discord'un kurallarına saygılı kalmak.</p>
-    </div>
-    <div class="bento">
-      <article class="card glass card-wide">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
-        <h3>Anlık satır senkronu</h3>
-        <p>250 ms'lik zamanlayıcı, satır değiştiği anda durumu yazar. Token kovası + ±%10 jitter + dakikada 30 yazım tavanı ile Discord hız sınırlarına saygılı.</p>
-      </article>
-      <article class="card glass">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></span>
-        <h3>LRCLIB + Lyrica</h3>
-        <p>Tam eşleşme, temizlenmiş başlıkla yeniden deneme, puanlı arama ve <code>q</code> sorgusu. Senkron söz yoksa Lyrica yedeği.</p>
-      </article>
-      <article class="card glass">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
-        <h3>Kalıcı önbellek</h3>
-        <p>Sözler IndexedDB'de saklanır: bulunan 30 gün, bulunamayan 12 saat. Aynı şarkı tekrar çalınca internet beklemeden gelir.</p>
-      </article>
-      <article class="card glass">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-        <h3>Önceki durumun korunması</h3>
-        <p>Duraklatınca, şarkı değişince ya da plugin kapanınca kendi durumun geri gelir. Elle yazdığın durum ezilmez.</p>
-      </article>
-      <article class="card glass">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></span>
-        <h3>Uzun satır kaydırma</h3>
-        <p>128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.</p>
-      </article>
-      <article class="card glass">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
-        <h3>Satır çevirisi</h3>
-        <p><code>translateTo: tr</code> ile her satır çevrilir; sıradaki 5 satır önceden çevrilir. <code>{lyrics}</code> çeviri, <code>{original}</code> orijinal.</p>
-      </article>
-      <article class="card glass">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
-        <h3>Yayıncı modu koruması</h3>
-        <p>Yayıncı modu açıkken duruma hiç dokunulmaz; ne dinlediğin görünmez.</p>
-      </article>
-      <article class="card glass card-wide">
-        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></span>
-        <h3>İmzalı uzak güncelleme</h3>
-        <p>GitHub'daki <code>update.json</code> saatte bir kontrol edilir; yalnızca yapımcının Ed25519 imzası doğrulanırsa kurulur. Sürüm, dosya hash'leri, notlar ve yazar bilgisi imza kapsamındadır.</p>
-      </article>
+  <section class="psec psec-wide" id="sec-1" aria-label="Canlı durum">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Canlı</p>
+        <h2 class="psec-title">Şu an ne oluyor</h2>
+        <p class="psec-sub">Anonim sayaç ve GitHub Releases'ten gelen gerçek sayılar — sayfa açıkken kendiliğinden güncellenir.</p>
+      </div>
+      <div class="psec-grid grid-4">
+        <div class="panel stat">
+          <span class="stat-label">Şu an aktif</span>
+          <span class="stat-value" id="stat-active">—</span>
+          <span class="stat-hint">son 10 dk · anonim sayaç</span>
+        </div>
+        <div class="panel stat">
+          <span class="stat-label">Toplam indirme</span>
+          <span class="stat-value" id="stat-downloads">—</span>
+          <span class="stat-hint">GitHub Releases</span>
+        </div>
+        <div class="panel stat">
+          <span class="stat-label">Son sürüm</span>
+          <span class="stat-value" id="stat-version">—</span>
+          <span class="stat-hint" id="stat-date">GitHub</span>
+        </div>
+        <div class="panel stat">
+          <span class="stat-label">İmza</span>
+          <span class="stat-value stat-mono" id="stat-fp">E78AD558C8E431F4</span>
+          <span class="stat-hint">Ed25519 parmak izi</span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="wrap section" id="nasil">
-    <div class="section-head">
-      <p class="eyebrow">Nasıl çalışır</p>
-      <h2>Üç adımda durumuna</h2>
+  <section class="psec psec-wide" id="sec-2" aria-label="Özellikler">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Özellikler</p>
+        <h2 class="psec-title">Tek işi iyi yapan eklenti</h2>
+        <p class="psec-sub">Doğru satırı, doğru anda durumda göstermek — ve bunu yaparken Discord'un kurallarına saygılı kalmak.</p>
+      </div>
+      <div class="psec-grid grid-4">
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
+          <h3>Anlık satır senkronu</h3>
+          <p>250 ms'lik zamanlayıcı, satır değiştiği anda durumu yazar. Token kovası + ±%10 jitter + dakikada 30 yazım tavanı ile Discord hız sınırlarına saygılı.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></span>
+          <h3>LRCLIB + Lyrica</h3>
+          <p>Tam eşleşme, temizlenmiş başlıkla yeniden deneme, puanlı arama ve <code>q</code> sorgusu. Senkron söz yoksa Lyrica yedeği.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
+          <h3>Kalıcı önbellek</h3>
+          <p>Sözler IndexedDB'de saklanır: bulunan 30 gün, bulunamayan 12 saat. Aynı şarkı tekrar çalınca internet beklemeden gelir.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>Önceki durumun korunması</h3>
+          <p>Duraklatınca, şarkı değişince ya da plugin kapanınca kendi durumun geri gelir. Elle yazdığın durum ezilmez.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></span>
+          <h3>Uzun satır kaydırma</h3>
+          <p>128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
+          <h3>Satır çevirisi</h3>
+          <p><code>translateTo: tr</code> ile her satır çevrilir; sıradaki 5 satır önceden çevrilir. <code>{lyrics}</code> çeviri, <code>{original}</code> orijinal.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <h3>Yayıncı modu koruması</h3>
+          <p>Yayıncı modu açıkken duruma hiç dokunulmaz; ne dinlediğin görünmez.</p>
+        </article>
+        <article class="panel fcard">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></span>
+          <h3>İmzalı uzak güncelleme</h3>
+          <p>GitHub'daki <code>update.json</code> saatte bir kontrol edilir; yalnızca yapımcının Ed25519 imzası doğrulanırsa kurulur. Sürüm, dosya hash'leri, notlar ve yazar bilgisi imza kapsamındadır.</p>
+        </article>
+      </div>
     </div>
-    <ol class="flow">
-      <li class="flow-step glass">
-        <span class="flow-num">1</span>
-        <h3>Spotify → Discord</h3>
-        <p>Discord'un kendi Spotify entegrasyonu çalan şarkıyı ve konumu (ms) Vencord'un SpotifyControls store'una taşır. Ekstra hesap/API anahtarı gerekmez.</p>
-      </li>
-      <li class="flow-step glass">
-        <span class="flow-num">2</span>
-        <h3>Söz eşleştirme</h3>
-        <p>LRCLIB'de tam eşleşme → başlık temizleme → puanlı arama → <code>q</code> → Lyrica. Sonuç bellek + IndexedDB'ye yazılır. İstekler ana süreçten gider.</p>
-      </li>
-      <li class="flow-step glass">
-        <span class="flow-num">3</span>
-        <h3>Durum yazımı</h3>
-        <p>Discord'un kendi <code>status.customStatus</code> ayarı güncellenir; presence'ı Discord istemcisi yayınlar. Plugin kendi başına Discord'a istek atmaz.</p>
-      </li>
-    </ol>
   </section>
 
-  <section class="wrap section" id="kurulum">
-    <div class="section-head">
-      <p class="eyebrow">Kurulum</p>
-      <h2>İki dakikada hazır</h2>
-      <p class="section-sub">Vencord kurulu Discord masaüstü + Node.js 22 ve pnpm yeterli.</p>
+  <section class="psec psec-wide" id="sec-3" aria-label="Nasıl çalışır">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Nasıl çalışır</p>
+        <h2 class="psec-title">Üç adımda durumuna</h2>
+      </div>
+      <div class="psec-grid grid-3">
+        <article class="panel step">
+          <span class="flow-num">1</span>
+          <h3>Spotify → Discord</h3>
+          <p>Discord'un kendi Spotify entegrasyonu çalan şarkıyı ve konumu (ms) Vencord'un SpotifyControls store'una taşır. Ekstra hesap/API anahtarı gerekmez.</p>
+        </article>
+        <article class="panel step">
+          <span class="flow-num">2</span>
+          <h3>Söz eşleştirme</h3>
+          <p>LRCLIB'de tam eşleşme → başlık temizleme → puanlı arama → <code>q</code> → Lyrica. Sonuç bellek + IndexedDB'ye yazılır. İstekler ana süreçten gider.</p>
+        </article>
+        <article class="panel step">
+          <span class="flow-num">3</span>
+          <h3>Durum yazımı</h3>
+          <p>Discord'un kendi <code>status.customStatus</code> ayarı güncellenir; presence'ı Discord istemcisi yayınlar. Plugin kendi başına Discord'a istek atmaz.</p>
+        </article>
+      </div>
     </div>
-    <div class="install-grid">
-      <ol class="steps glass">
-        <li><b>Vencord'u kur.</b> <a href="https://vencord.dev" target="_blank" rel="noopener">vencord.dev</a> → Install → Windows. Discord'u bir kez aç, Ayarlar → Vencord göründüğünü doğrula.</li>
-        <li><b>Son sürümü indir.</b> <a href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest" target="_blank" rel="noopener">Releases</a> sayfasındaki ZIP'i bir klasöre çıkar.</li>
-        <li><b>PowerShell'de çalıştır.</b> Script Vencord kaynağını klonlar, plugin'i kopyalar, derler, dist'i yedekleyip kurar.</li>
-        <li><b>Aç ve dinle.</b> Discord → Ayarlar → Vencord → Plugins → <b>SpotifyLyricsStatus</b> açık (varsayılan). Spotify'da şarkı başlat.</li>
-      </ol>
-      <div class="terminal glass">
-        <div class="terminal-bar"><span></span><span></span><span></span><em>PowerShell</em></div>
-        <pre><code><span class="c-dim"># klasörde:</span>
+  </section>
+
+  <section class="psec psec-wide" id="sec-4" aria-label="Kurulum">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Kurulum</p>
+        <h2 class="psec-title">İki dakikada hazır</h2>
+        <p class="psec-sub">Vencord kurulu Discord masaüstü + Node.js 22 ve pnpm yeterli.</p>
+      </div>
+      <div class="psec-grid grid-install">
+        <ol class="panel steps">
+          <li><b>Vencord'u kur.</b> <a href="https://vencord.dev" target="_blank" rel="noopener">vencord.dev</a> → Install → Windows. Discord'u bir kez aç, Ayarlar → Vencord göründüğünü doğrula.</li>
+          <li><b>Son sürümü indir.</b> <a href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest" target="_blank" rel="noopener">Releases</a> sayfasındaki ZIP'i bir klasöre çıkar.</li>
+          <li><b>PowerShell'de çalıştır.</b> Script Vencord kaynağını klonlar, plugin'i kopyalar, derler, dist'i yedekleyip kurar.</li>
+          <li><b>Aç ve dinle.</b> Discord → Ayarlar → Vencord → Plugins → <b>SpotifyLyricsStatus</b> açık (varsayılan). Spotify'da şarkı başlat.</li>
+        </ol>
+        <div class="panel terminal">
+          <div class="terminal-bar"><span></span><span></span><span></span><em>PowerShell</em></div>
+          <pre><code><span class="c-dim"># klasörde:</span>
 <span class="c-green">powershell</span> -ExecutionPolicy Bypass -File .\install.ps1 -RestartDiscord
 
 <span class="c-dim"># Vencord güncellemesinden sonra:</span>
@@ -246,70 +272,91 @@
 
 <span class="c-dim"># imzayı doğrula:</span>
 <span class="c-green">node</span> tools\verify-integrity.mjs</code></pre>
+        </div>
+      </div>
+      <p class="note">Elle kurulum, ayarların tamamı ve sorun giderme: <a href="https://github.com/xenoxwork/SpotifyLyricsStatus#readme" target="_blank" rel="noopener">README</a>.</p>
+    </div>
+  </section>
+
+  <section class="psec psec-wide" id="sec-5" aria-label="Güvenlik">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Güvenlik</p>
+        <h2 class="psec-title">Kime ait olduğu kanıtlı</h2>
+        <p class="psec-sub">Kodun değiştirilmediği ve güncellemelerin gerçekten yapımcıdan geldiği kriptografik olarak doğrulanır.</p>
+      </div>
+      <div class="psec-grid grid-2">
+        <article class="panel scard">
+          <h3>Ed25519 imzası</h3>
+          <p><code>plugin/integrity.ts</code> içindeki manifesto; yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sını imzalar. Plugin açılışta WebCrypto ile doğrular, ayarlarda <b>“İmza: kutsalxenox ✓”</b> gösterir.</p>
+          <p class="fp">Parmak izi: <code id="fp-inline">E78AD558C8E431F4</code></p>
+        </article>
+        <article class="panel scard">
+          <h3>İmzalı güncelleme</h3>
+          <p><code>update.json</code> yalnızca özel anahtarla imzalanmışsa kabul edilir: dosyalar, sürüm, notlar ve yazar bilgisi imza kapsamındadır. Depo ele geçirilse bile sahte güncelleme kurulamaz.</p>
+        </article>
+        <article class="panel scard">
+          <h3>Gizlilik</h3>
+          <p>Token/hesap bilgisi yok, eklentinin sunucusu yok. Dışarıya yalnızca söz kaynakları, çeviri (açıksa) ve güncelleme dosyası gider. Sayaç pingi anonimdir: kimlik gönderilmez.</p>
+        </article>
+        <article class="panel scard">
+          <h3>Telif</h3>
+          <p>© 2026 <b>kutsalxenox</b> · GPL-3.0-or-later. Orijinal imza yalnızca bu depoda geçerlidir; kopyalanıp başka adla yayınlanması lisans ihlalidir.</p>
+        </article>
       </div>
     </div>
-    <p class="note">Elle kurulum, ayarların tamamı ve sorun giderme: <a href="https://github.com/xenoxwork/SpotifyLyricsStatus#readme" target="_blank" rel="noopener">README</a>.</p>
   </section>
 
-  <section class="wrap section" id="guvenlik">
-    <div class="section-head">
-      <p class="eyebrow">Güvenlik</p>
-      <h2>Kime ait olduğu kanıtlı</h2>
-      <p class="section-sub">Kodun değiştirilmediği ve güncellemelerin gerçekten yapımcıdan geldiği kriptografik olarak doğrulanır.</p>
-    </div>
-    <div class="sec-grid">
-      <article class="card glass">
-        <h3>Ed25519 imzası</h3>
-        <p><code>plugin/integrity.ts</code> içindeki manifesto; yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sını imzalar. Plugin açılışta WebCrypto ile doğrular, ayarlarda <b>“İmza: kutsalxenox ✓”</b> gösterir.</p>
-        <p class="fp">Parmak izi: <code id="fp-inline">E78AD558C8E431F4</code></p>
-      </article>
-      <article class="card glass">
-        <h3>İmzalı güncelleme</h3>
-        <p><code>update.json</code> yalnızca özel anahtarla imzalanmışsa kabul edilir: dosyalar, sürüm, notlar ve yazar bilgisi imza kapsamındadır. Depo ele geçirilse bile sahte güncelleme kurulamaz.</p>
-      </article>
-      <article class="card glass">
-        <h3>Gizlilik</h3>
-        <p>Token/hesap bilgisi yok, eklentinin sunucusu yok. Dışarıya yalnızca söz kaynakları, çeviri (açıksa) ve güncelleme dosyası gider. Sayaç pingi anonimdir: kimlik gönderilmez.</p>
-      </article>
-      <article class="card glass">
-        <h3>Telif</h3>
-        <p>© 2026 <b>kutsalxenox</b> · GPL-3.0-or-later. Orijinal imza yalnızca bu depoda geçerlidir; kopyalanıp başka adla yayınlanması lisans ihlalidir.</p>
-      </article>
+  <section class="psec psec-wide" id="sec-6" aria-label="Sürümler">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">Releases</p>
+        <h2 class="psec-title">Sürümler</h2>
+        <p class="psec-sub">Her sürüm GitHub Releases olarak yayınlanır; ZIP kaynak kodu ve <code>update.json</code> içerir.</p>
+      </div>
+      <ul class="psec-grid grid-1 releases" id="release-list">
+        <li class="panel release release-empty">Sürümler yükleniyor…</li>
+      </ul>
+      <p class="note"><a href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases" target="_blank" rel="noopener">Tüm sürümler →</a></p>
     </div>
   </section>
 
-  <section class="wrap section" id="surumler">
-    <div class="section-head">
-      <p class="eyebrow">Releases</p>
-      <h2>Sürümler</h2>
-      <p class="section-sub">Her sürüm GitHub Releases olarak yayınlanır; ZIP kaynak kodu ve <code>update.json</code> içerir.</p>
+  <section class="psec psec-wide psec-last" id="sec-7" aria-label="SSS">
+    <div class="psec-inner">
+      <div class="psec-head">
+        <p class="eyebrow">SSS</p>
+        <h2 class="psec-title">Sık sorulanlar</h2>
+      </div>
+      <div class="psec-grid grid-1 faq">
+        <details class="panel"><summary>Durum bazen neden birkaç saniye gecikiyor?</summary><p>Discord'un ayar kaydı rotası yaklaşık 10 saniyede bir kabul eder; Discord istemcisi kendi yeniden dener. Canlı presence yerel ayardan anında yayınlanır.</p></details>
+        <details class="panel"><summary>Şarkıda senkron söz yoksa?</summary><p>Varsayılan olarak durumuna dokunulmaz. <code>fallbackFormat</code> ayarına <code>🎵 {title} — {artist}</code> yazabilirsin.</p></details>
+        <details class="panel"><summary>Bluetooth kulaklıkta sözler erken geliyor.</summary><p><code>syncOffsetMs</code> ayarını <code>+200…+400</code> yap.</p></details>
+        <details class="panel"><summary>Vencord güncellenince plugin silinir mi?</summary><p>Kurulum scripti otomatik güncellemeyi kapatır. Discord güncellemesinden sonra <code>install.ps1 -UpdateVencord -RestartDiscord</code> çalıştır.</p></details>
+        <details class="panel"><summary>“Şu an aktif” sayısı nedir?</summary><p>Plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site içinde bulunduğumuz 10 dakikalık dilimin sayısını gösterir; dilim henüz boşsa bir önceki dilime bakar — böylece tek cihaz iki kez sayılmaz. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
+      </div>
+      <footer class="footer">
+        <div class="footer-row">
+          <span>© 2026 <b>kutsalxenox</b> · SpotifyLyricsStatus · GPL-3.0-or-later</span>
+          <span class="footer-fp">Ed25519 <code id="fp-footer">E78AD558C8E431F4</code></span>
+          <a href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">github.com/xenoxwork/SpotifyLyricsStatus</a>
+        </div>
+      </footer>
     </div>
-    <ul class="releases" id="release-list">
-      <li class="release glass release-empty">Sürümler yükleniyor…</li>
-    </ul>
-    <p class="note"><a href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases" target="_blank" rel="noopener">Tüm sürümler →</a></p>
   </section>
 
-  <section class="wrap section faq" id="sss">
-    <div class="section-head">
-      <p class="eyebrow">SSS</p>
-      <h2>Sık sorulanlar</h2>
-    </div>
-    <details class="glass"><summary>Durum bazen neden birkaç saniye gecikiyor?</summary><p>Discord'un ayar kaydı rotası yaklaşık 10 saniyede bir kabul eder; Discord istemcisi kendi yeniden dener. Canlı presence yerel ayardan anında yayınlanır.</p></details>
-    <details class="glass"><summary>Şarkıda senkron söz yoksa?</summary><p>Varsayılan olarak durumuna dokunulmaz. <code>fallbackFormat</code> ayarına <code>🎵 {title} — {artist}</code> yazabilirsin.</p></details>
-    <details class="glass"><summary>Bluetooth kulaklıkta sözler erken geliyor.</summary><p><code>syncOffsetMs</code> ayarını <code>+200…+400</code> yap.</p></details>
-    <details class="glass"><summary>Vencord güncellenince plugin silinir mi?</summary><p>Kurulum scripti otomatik güncellemeyi kapatır. Discord güncellemesinden sonra <code>install.ps1 -UpdateVencord -RestartDiscord</code> çalıştır.</p></details>
-    <details class="glass"><summary>“Şu an aktif” sayısı nedir?</summary><p>Plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site içinde bulunduğumuz 10 dakikalık dilimin sayısını gösterir; dilim henüz boşsa bir önceki dilime bakar — böylece tek cihaz iki kez sayılmaz. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
-  </section>
 </main>
 
-<footer class="footer glass">
-  <div class="footer-row">
-    <span>© 2026 <b>kutsalxenox</b> · SpotifyLyricsStatus · GPL-3.0-or-later</span>
-    <span class="footer-fp">Ed25519 <code id="fp-footer">E78AD558C8E431F4</code></span>
-    <a href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">github.com/xenoxwork/SpotifyLyricsStatus</a>
-  </div>
-</footer>
+<nav class="sec-dots" aria-label="Bölümler">
+  <a class="sec-dot" href="#sec-0" data-go="sec-0" data-tip="Başlangıç" aria-current="true"></a>
+  <a class="sec-dot" href="#sec-1" data-go="sec-1" data-tip="Canlı"></a>
+  <a class="sec-dot" href="#sec-2" data-go="sec-2" data-tip="Özellikler"></a>
+  <a class="sec-dot" href="#sec-3" data-go="sec-3" data-tip="Nasıl çalışır"></a>
+  <a class="sec-dot" href="#sec-4" data-go="sec-4" data-tip="Kurulum"></a>
+  <a class="sec-dot" href="#sec-5" data-go="sec-5" data-tip="Güvenlik"></a>
+  <a class="sec-dot" href="#sec-6" data-go="sec-6" data-tip="Sürümler"></a>
+  <a class="sec-dot" href="#sec-7" data-go="sec-7" data-tip="SSS"></a>
+</nav>
+
 <script src="app.js"></script>
 </body>
 </html>
