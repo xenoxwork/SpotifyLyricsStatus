@@ -20,6 +20,8 @@
     var clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
 
     var audio = $("audio");
+    /** Set by initDemoVideo: re-checks whether the demo video is on screen (after the enter screen opens). */
+    var demoKick = null;
 
     /* ---------- fingerprint ---------- */
     function fillFingerprint() {
@@ -1370,23 +1372,49 @@
             syncMusic();
         };
 
+        /** Arriving at the video: its sound is on by default and the page music steps aside (syncMusic).
+         *  If the browser refuses sound without a gesture, it falls back to muted autoplay. */
+        var enterSection = function () {
+            if (document.hidden || reducedMotion || body.classList.contains("locked")) return;
+            setMuted(false);
+            var p = video.play();
+            if (p && p.catch) p.catch(function () {
+                setMuted(true);
+                play();
+            });
+        };
+
+        var leaveSection = function () {
+            video.pause();
+            if (!video.muted) setMuted(true);
+            syncMusic();
+        };
+
         if ("IntersectionObserver" in window) {
             new IntersectionObserver(function (entries) {
                 entries.forEach(function (entry) {
-                    if (entry.isIntersecting) {
-                        if (!document.hidden && !reducedMotion) play();
-                    } else {
-                        video.pause();
-                        syncMusic();
-                    }
+                    if (entry.isIntersecting) enterSection();
+                    else leaveSection();
                 });
             }, { threshold: 0.35 }).observe(video);
         } else if (!reducedMotion) {
             play();
         }
 
+        // After the enter screen opens (or the tab comes back) the observer does not fire again: check by hand.
+        var inView = function () {
+            var r = video.getBoundingClientRect();
+            var vh = window.innerHeight || 1;
+            return r.bottom > vh * 0.2 && r.top < vh * 0.8;
+        };
+        demoKick = function () {
+            if (body.classList.contains("locked") || document.hidden) return;
+            if (inView() && video.paused) enterSection();
+        };
+
         document.addEventListener("visibilitychange", function () {
             if (document.hidden) { video.pause(); syncMusic(); }
+            else if (demoKick) demoKick();
         });
 
         video.addEventListener("click", function () {
@@ -1742,5 +1770,6 @@
         engine.start();
         if (nebula) nebula.start();
         startMusic();
+        if (demoKick) demoKick();
     });
 })();
