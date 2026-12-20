@@ -139,6 +139,28 @@
         return Math.max(1, Math.round(bytes / 1024)) + " KB";
     }
 
+    var releasesTries = 0;
+
+    /** Writes the latest release (tag + date) into the hero badge and the "Son sürüm" stat. */
+    function paintLatestVersion(tag, iso) {
+        if (!tag) return;
+        var versionEl = $("stat-version");
+        var heroEl = $("hero-version");
+        var dateEl = $("stat-date");
+        if (versionEl) versionEl.textContent = tag;
+        if (heroEl) heroEl.textContent = tag;
+        if (dateEl && iso) dateEl.textContent = formatDate(iso);
+    }
+
+    /** Shows the last version the API reported before the network answers (or when it is rate-limited). */
+    function loadLatestFromCache() {
+        try {
+            var tag = window.localStorage.getItem("sls-latest-version");
+            var iso = window.localStorage.getItem("sls-latest-date");
+            if (tag) paintLatestVersion(tag, iso);
+        } catch (e) { /* ignore */ }
+    }
+
     function loadReleases() {
         var list = $("release-list");
         if (!list) return;
@@ -146,6 +168,7 @@
         fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=6", { cache: "no-store" })
             .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)); })
             .then(function (releases) {
+                releasesTries = 0;
                 if (!Array.isArray(releases) || releases.length === 0) {
                     list.innerHTML = "";
                     var empty = document.createElement("li");
@@ -157,10 +180,12 @@
 
                 var totalDownloads = 0;
                 var latest = releases[0];
-                var versionEl = $("stat-version");
-                var dateEl = $("stat-date");
-                if (versionEl) versionEl.textContent = latest.tag_name || latest.name || "—";
-                if (dateEl) dateEl.textContent = formatDate(latest.published_at);
+                var latestTag = latest.tag_name || latest.name || "";
+                paintLatestVersion(latestTag, latest.published_at);
+                try {
+                    window.localStorage.setItem("sls-latest-version", latestTag);
+                    window.localStorage.setItem("sls-latest-date", latest.published_at || "");
+                } catch (e) { /* ignore */ }
 
                 list.innerHTML = "";
                 releases.forEach(function (rel) {
@@ -217,6 +242,11 @@
                 li.className = "panel release release-empty";
                 li.textContent = "Sürüm listesi yüklenemedi — GitHub Releases sayfasına bakabilirsin.";
                 list.appendChild(li);
+                // GitHub's API can be rate-limited: try again shortly (the cached/static version stays visible).
+                if (releasesTries < 2) {
+                    releasesTries++;
+                    window.setTimeout(loadReleases, 8000);
+                }
             });
     }
 
@@ -1612,6 +1642,7 @@
     initLyrics();
     loadActiveUsers();
     window.setInterval(loadActiveUsers, 60 * 1000);
+    loadLatestFromCache();
     loadReleases();
     loadRepoStars();
     initSections();

@@ -1,14 +1,27 @@
-# SpotifyLyricsStatus
+<div align="center">
 
-![SpotifyLyricsStatus önizleme](assets/preview.png)
+# 🎵 SpotifyLyricsStatus
 
-Spotify'da çalan şarkının **o anki söz satırını** Discord özel durumunda (custom status) anlık gösteren **Vencord** eklentisi (userplugin).
+**Spotify'da çalan şarkının o anki söz satırı — Discord özel durumunda.**
 
-- **Yapımcı:** kutsalxenox — Discord ID `719161044798275636`
-- **Sürüm:** 1.4.0 ([CHANGELOG.md](CHANGELOG.md)) · Ed25519 imzalı ([integrity.json](integrity.json)) · uzaktan güncellenebilir ([update.json](update.json))
-- **Site:** https://xenoxwork.github.io/SpotifyLyricsStatus/ (GitHub Pages, kaynak: `docs/`)
-- **Sürümler:** https://github.com/xenoxwork/SpotifyLyricsStatus/releases (her sürüm otomatik GitHub Release + ZIP + `update.json`)
-- **Lisans:** GPL-3.0-or-later ([LICENSE](LICENSE))
+Vencord userplugin · Windows · Discord masaüstü
+
+[![Sürüm](https://img.shields.io/github/v/release/xenoxwork/SpotifyLyricsStatus?style=for-the-badge&label=s%C3%BCr%C3%BCm&color=1ed760&labelColor=0b0b10)](https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest)
+[![Testler](https://img.shields.io/badge/testler-51%2F51%20ge%C3%A7ti-1ed760?style=for-the-badge&labelColor=0b0b10)](#gelistirme)
+[![Lisans](https://img.shields.io/badge/lisans-GPL--3.0--or--later-5865f2?style=for-the-badge&labelColor=0b0b10)](LICENSE)
+[![İndirme](https://img.shields.io/github/downloads/xenoxwork/SpotifyLyricsStatus/total?style=for-the-badge&label=indirme&color=1ed760&labelColor=0b0b10)](https://github.com/xenoxwork/SpotifyLyricsStatus/releases)
+
+[![Son sürümü indir](https://img.shields.io/badge/%E2%AC%87%20son%20s%C3%BCr%C3%BCm%C3%BC%20indir-1ed760?style=for-the-badge&labelColor=0b0b10)](https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest)
+[![Siteyi aç](https://img.shields.io/badge/siteyi%20a%C3%A7-5865f2?style=for-the-badge&labelColor=0b0b10)](https://xenoxwork.github.io/SpotifyLyricsStatus/)
+[![Değişiklikler](https://img.shields.io/badge/de%C4%9Fi%C5%9Fiklikler-CHANGELOG.md-6b7280?style=for-the-badge&labelColor=0b0b10)](CHANGELOG.md)
+
+<a href="https://xenoxwork.github.io/SpotifyLyricsStatus/">
+  <img src="assets/preview.png" alt="SpotifyLyricsStatus önizleme" width="860">
+</a>
+
+</div>
+
+---
 
 ```
 Spotify'da çalan:  "Never gonna give you up, never gonna let you down"
@@ -16,6 +29,38 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 ```
 
 Şarkı adı değil, dinlediğin satır yazılır; söz bir sonraki satıra geçtiği anda (≤ 250 ms) durum da değişir.
+
+| | |
+|---|---|
+| **Yapımcı** | kutsalxenox — Discord ID `719161044798275636` |
+| **Sürüm** | ![GitHub release](https://img.shields.io/github/v/release/xenoxwork/SpotifyLyricsStatus?color=1ed760) · [CHANGELOG.md](CHANGELOG.md) |
+| **İmza** | Ed25519 — parmak izi sitede ve plugin ayarlarında görünür ([integrity.json](integrity.json)) |
+| **Güncelleme** | uzaktan, imzalı — `update.json` ([update.json](update.json)) |
+| **Site** | https://xenoxwork.github.io/SpotifyLyricsStatus/ (GitHub Pages, kaynak: `docs/`) |
+| **Sürümler** | https://github.com/xenoxwork/SpotifyLyricsStatus/releases (her sürüm GitHub Release + ZIP + `update.json`) |
+| **Lisans** | GPL-3.0-or-later ([LICENSE](LICENSE)) |
+
+### ✨ v1.6.0'da yeni
+
+- **Intro şarkı şeridi** — `introFormat` + `introSeconds`: ilk söz satırı başlayana kadar `🎵 {title} — {artist}` görünür.
+- **Duraklama toleransı** — `pauseGraceSec` (varsayılan 3 sn): kısa duraklamada (seek, reklam, şarkı arası) durum titremez.
+- **`{prev}`** — bir önceki söz satırı şablon değişkeni.
+
+<details>
+<summary><b>İçindekiler</b></summary>
+
+- [Özellikler](#özellikler)
+- [Gereksinimler](#gereksinimler)
+- [Kurulum (Windows, önerilen)](#kurulum-windows-önerilen)
+- [Ayarlar](#ayarlar)
+- [Nasıl çalışır](#nasıl-çalışır)
+- [Sorun giderme](#sorun-giderme)
+- [Gizlilik](#gizlilik)
+- [Güvenlik: Discord'a ne gidiyor, ban riski var mı?](#güvenlik-discorda-ne-gidiyor-ban-riski-var-mı)
+- [Geliştirme](#gelistirme)
+- [English (quick start)](#english-quick-start)
+
+</details>
 
 ---
 
@@ -362,7 +407,9 @@ Bu eklenti topluluk yapımıdır; Vencord, Discord, Spotify, LRCLIB, Lyrica veya
 3. Enable **SpotifyLyricsStatus** in Discord → Settings → Vencord → Plugins (on by default).
 4. Play a song on Spotify (Spotify must be connected to Discord and "Display current activity" enabled).
 
-Settings: `statusFormat` (`{lyrics}`, `{original}`, `{title}`, `{artist}`, `{album}`), `translateTo` (e.g. `tr`, off by default), `fallbackFormat`, `emoji`, `scrollLongLines`, `minUpdateIntervalSec`, `restoreOnPause`, `restoreOnStop`, `respectManualStatus`, `pauseInStreamerMode`, `debug`.
+Settings: `statusFormat` (`{lyrics}`, `{original}`, `{progress}`, `{prev}`, `{next}`, `{elapsed}`, `{remaining}`, `{title}`, `{artist}`, `{album}`), `translateTo` (e.g. `tr`, off by default), `fallbackFormat`, `introFormat` + `introSeconds` (now-playing line before the first lyric), `emoji`, `scrollLongLines`, `minUpdateIntervalSec`, `restoreOnPause`, `pauseGraceSec` (short pauses keep the line), `restoreOnStop`, `respectManualStatus`, `pauseInStreamerMode`, `debug`.
+
+The site ([xenoxwork.github.io/SpotifyLyricsStatus](https://xenoxwork.github.io/SpotifyLyricsStatus/)) reads the latest release from the GitHub API and updates its version badge, release list and download count by itself.
 
 Lyrics: [LRCLIB](https://lrclib.net) first, [Lyrica](https://lyrica.thororen.com) as fallback. Translations use the same Google endpoint as Vencord's Translate plugin. No data is collected; nothing is sent anywhere except the track metadata / line text needed for those lookups.
 
