@@ -1,12 +1,12 @@
 {
     "author": "kutsalxenox",
     "discordId": "719161044798275636",
-    "version": "1.8.2",
+    "version": "1.8.3",
     "algorithm": "Ed25519",
     "publicKey": "fw8un0GhaeLCh04GqnDkJ3DRXwxEgitZ/W5g6zyxwgU=",
-    "fingerprint": "F202FC89771D06E2",
+    "fingerprint": "C928DA2590C1161B",
     "files": {
-        "index.tsx": "df812709de4896c6c6fed659f25f5f1fb4113406aafc720a69f430d558a8a392",
+        "index.tsx": "b762ff89fda03bedd2e8ecbd00916f65f3c4a6d0f9c0dd4d69b0e13a6f730782",
         "lrc.ts": "b541ecae5c17bb6ac820d1be208af67b43ee1e2afab983b24df4f033416a5d9f",
         "lyrics.ts": "8b10e831d3a8aead410055d6faf5226a67ea0077c9a880d21c32dc1f7e740b63",
         "native.ts": "b295733c002046005bac3da3fd81dedd45ca129c93eb49d03458a49e3d4925fa",
@@ -18,5 +18,5 @@
         "updateCore.ts": "25335cbeea27136b72eda1134e673b642338a6c96c022cee70edfa9de7f9ace8",
         "updater.ts": "2756f7c1ca32202f26cd146b8fc24cdaf6619ebcb57e35bda0d97407faf37d92"
     },
-    "signature": "HjTgqZvMNrFgFE8qiUy6RITTxf96hDK1B4TqdgIvLX+wJmg8BzKw4B+f64r1QxyP1KP41AWQ7JxsTaXzQZAiBg=="
+    "signature": "/3YMAW2we3Fheid0CmzG5Ru4zSR8I+crsmpjFGsPs23Am8T6RDjepXuNxJxMff4C0WQ9R9KNU7iYn0DYYhVgCA=="
 }

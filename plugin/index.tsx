@@ -29,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.8.2";
+export const PLUGIN_VERSION = "1.8.3";
 
 /** Built-in "now playing" line: shown until the lyrics arrive and when a song has none. */
 const DEFAULT_FALLBACK_FORMAT = "🎵 {title} — {artist}";
@@ -96,6 +96,23 @@ const WRITE_BACKOFF_MAX_MS = 120_000;
 const MIN_RATE_CAP = 6;
 
 const PERSIST_KEY = "SpotifyLyricsStatus_state_v1";
+/** Synchronous mirror of the last text we wrote, readable before IndexedDB (the persisted state) has loaded. */
+const OUR_TEXT_KEY = "SpotifyLyricsStatus_ourText";
+
+function rememberOurText(text: string | null) {
+    try {
+        if (text) window.localStorage.setItem(OUR_TEXT_KEY, text);
+        else window.localStorage.removeItem(OUR_TEXT_KEY);
+    } catch { /* storage blocked: the persisted state still covers it */ }
+}
+
+function readOurText(): string {
+    try {
+        return window.localStorage.getItem(OUR_TEXT_KEY) ?? "";
+    } catch {
+        return "";
+    }
+}
 
 export const settings = definePluginSettings({
     statusFormat: {
@@ -338,9 +355,12 @@ async function restorePersistedState() {
 
         const current = readCustomStatus();
         if ((current?.text ?? "") === saved.lastWrittenText) {
-            state.previousStatus = saved.previousStatus ?? null;
+            const prev = saved.previousStatus ?? null;
+            // A "previous status" that is itself our line (bad capture from an older version) is dropped.
+            state.previousStatus = prev && prev.text === saved.lastWrittenText ? null : prev;
             state.hasPrevious = true;
             state.lastWrittenText = saved.lastWrittenText;
+            rememberOurText(saved.lastWrittenText);
             state.recentWrites.push(saved.lastWrittenText);
             log("Recovered state from the previous session");
         }
@@ -551,10 +571,17 @@ function desiredStatusText(track: CurrentTrack): string | null {
 }
 
 function capturePreviousStatus() {
-    state.previousStatus = readCustomStatus();
+    const current = readCustomStatus();
+    const text = current?.text ?? "";
+    // Our own line can still be on the status (after a restart before the persisted state has loaded, or a
+    // restore that has not landed yet). That is not the user's status — keeping it would make every
+    // restore write the old lyric back ("status goes back to the previous state").
+    const ours = text !== ""
+        && (text === state.lastWrittenText || state.recentWrites.includes(text) || text === readOurText());
+    state.previousStatus = ours ? null : current;
     state.hasPrevious = true;
     persistState();
-    log("Saved previous custom status", JSON.stringify(state.previousStatus));
+    log(ours ? "Status shows our own line; no previous status to keep" : "Saved previous custom status", JSON.stringify(state.previousStatus));
 }
 
 /** Takes our text off the status if it is still there, without forgetting the user's saved status. */
@@ -573,6 +600,7 @@ function releaseWrittenStatus() {
     }
 
     state.lastWrittenText = null;
+    rememberOurText(null);
     state.manualMismatchSince = 0;
     state.revertCount = 0;
     persistState();
@@ -599,6 +627,7 @@ async function pushStatus(text: string) {
         });
 
         state.lastWrittenText = text;
+        rememberOurText(text);
         state.lastWriteAt = Date.now();
         state.manualMismatchSince = 0;
         state.revertCount = 0;
@@ -741,10 +770,11 @@ function onTrackChange(track: CurrentTrack) {
 
     // Never leave the previous track's lyric on screen while the new track's lyrics load — unless the
     // new track's lyrics are already in the memory cache and a line replaces it on the next tick
-    // (saves one status write / one Discord settings save per cached track change).
+    // (saves one status write / one Discord settings save per cached track change). With the "now playing"
+    // fallback on, the fallback line replaces the old lyric directly: no flash of the user's own status.
     const cached = peekCachedLyrics(track.id || `${track.title}::${track.artist}`);
     const lineReadyNow = !!cached?.lines.length && !!getLineAt(cached.lines, track.positionMs);
-    if (!lineReadyNow) releaseWrittenStatus();
+    if (!lineReadyNow && !settings.store.fallbackEnabled) releaseWrittenStatus();
 
     state.activeTrackId = track.id;
     state.lyrics = null;

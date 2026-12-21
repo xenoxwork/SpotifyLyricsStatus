@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.3 — 2026-12-21
+
+- **"Durum değişiyor sonra eski haline dönüyor" düzeltildi:** plugin kendi yazdığı son satırı "kullanıcının önceki durumu" sanabiliyordu (Discord yeniden başlayınca ya da geri yükleme yazımı henüz uygulanmadan). Sonra her duraklatma/şarkı değişiminde o eski satırı geri yazıyordu. Artık yazdığımız metin `localStorage`'da da tutuluyor ve `capturePreviousStatus()` kendi satırımızı asla "önceki durum" olarak kaydetmiyor; eski sürümlerden kalan hatalı kayıt da yüklemede atılıyor.
+- **Şarkı değişiminde gereksiz geri dönüş yok:** "şimdi çalıyor" satırı açıkken (varsayılan) yeni şarkının satırı eski satırın üzerine doğrudan yazılıyor; arada kullanıcının kendi durumuna dönülmüyor.
+- 51 test.
+
 ## 1.8.2 — 2026-12-21
 
 - **Sözler gelene kadar şarkı adı artık her kurulumda görünür:** yeni `fallbackEnabled` anahtarı (varsayılan açık) eklendi; `fallbackFormat` boş bırakılsa bile yerleşik `🎵 {title} — {artist}` şablonu kullanılır. Eski sürümlerden kalan `fallbackFormat: ""` ayarı yüzünden şarkı adı görünmüyordu — artık görünüyor. Kapatmak için `fallbackEnabled` kapatılır.
