@@ -29,7 +29,10 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.8.1";
+export const PLUGIN_VERSION = "1.8.2";
+
+/** Built-in "now playing" line: shown until the lyrics arrive and when a song has none. */
+const DEFAULT_FALLBACK_FORMAT = "🎵 {title} — {artist}";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -131,11 +134,16 @@ export const settings = definePluginSettings({
             { label: "中文 (简体)", value: "zh-cn" },
         ],
     },
+    fallbackEnabled: {
+        type: OptionType.BOOLEAN,
+        description: "Sözler gelene kadar ve şarkıda söz yokken şarkı adını göster (kapatırsan o an kendi durumun korunur)",
+        default: true,
+    },
     fallbackFormat: {
         type: OptionType.STRING,
-        description: "Sözler gelene kadar / senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazma, kullanıcının kendi durumunu koru",
-        default: "🎵 {title} — {artist}",
-        placeholder: "🎵 {title} — {artist}",
+        description: "Sözler gelene kadar / söz yokken gösterilecek şablon (fallbackEnabled açıkken). Boş = varsayılan: 🎵 {title} — {artist}",
+        default: DEFAULT_FALLBACK_FORMAT,
+        placeholder: DEFAULT_FALLBACK_FORMAT,
     },
     introFormat: {
         type: OptionType.STRING,
@@ -533,8 +541,11 @@ function desiredStatusText(track: CurrentTrack): string | null {
         }
     }
 
-    const fallbackTemplate = settings.store.fallbackFormat?.trim();
-    if (!fallbackTemplate) return null;
+    // No lyric line to show yet (lyrics still loading, intro, or the song has none): the "now playing" line.
+    // fallbackEnabled can switch it off; an empty fallbackFormat falls back to the built-in template, so
+    // settings saved by older versions (where "" meant "off") start showing the song name too.
+    if (!settings.store.fallbackEnabled) return null;
+    const fallbackTemplate = settings.store.fallbackFormat?.trim() || DEFAULT_FALLBACK_FORMAT;
 
     return buildText(fallbackTemplate, track, undefined, undefined, extra) || null;
 }

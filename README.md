@@ -75,7 +75,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 - **Önceki durumun korunması** — şarkı değişince / duraklatınca / plugin kapanınca önceki durumun geri yüklenir; elle yazdığın durum ezilmez; Discord ayarı geri alırsa plugin satırı tekrar yazar.
 - **Duraklama toleransı** — `pauseGraceSec` (varsayılan 3 sn): kısa duraklamada (seek, reklam, şarkı arası) durum titremez, satır ekranda kalır; süre dolarsa önceki duruma dönülür.
 - **Intro şarkı şeridi** — `introFormat` + `introSeconds`: ilk söz satırı başlayana kadar şarkı adı/sanatçı (veya istediğin şablon) görünür.
-- **Sözler gelene kadar şarkı adı** — `fallbackFormat` (varsayılan `🎵 {title} — {artist}`): sözler yüklenirken, senkron söz yoksa ya da söz bulunamazsa o anki şarkı görünür.
+- **Sözler gelene kadar şarkı adı** — `fallbackEnabled` (varsayılan açık) + `fallbackFormat` (boş = `🎵 {title} — {artist}`): sözler yüklenirken, senkron söz yoksa ya da söz bulunamazsa o anki şarkı görünür; kapatınca kendi durumun korunur.
 - **Çökme kurtarma** — Discord çökerse/force-kill edilirse sonraki açılışta ekranda kalan satırın plugin'e ait olduğu anlaşılır, senin gerçek durumun geri yüklenir.
 - **Uzun satır kaydırma** — 128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.
 - **Şablon değişkenleri** — `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{prev}` (önceki satır), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`), `{title}`, `{artist}`, `{album}`.
@@ -174,7 +174,8 @@ Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → diş
 | `syncOffsetMs` | `0` | Söz senkron kayması (ms, −1000…+1000). Bluetooth kulaklıkta ses gecikirse `+200…+400`; söz erken geliyorsa negatif |
 | `translateEnabled` | açık | Sözleri seçilen dile çevir (Google Translate). Kapatınca orijinal satır gösterilir |
 | `translateTo` | `tr` | Çeviri dili: Türkçe, English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 日本語, 한국어, 中文 (listeden seçilir) |
-| `fallbackFormat` | `🎵 {title} — {artist}` | Sözler gelene kadar / senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazılmaz, kendi durumun korunur |
+| `fallbackEnabled` | açık | Sözler gelene kadar / söz yokken şarkı adını göster. Kapatınca kendi durumun korunur |
+| `fallbackFormat` | `🎵 {title} — {artist}` | Sözler gelene kadar / söz yokken gösterilecek şablon. Boş bırakılsa bile varsayılan şablon kullanılır |
 | `introFormat` | *(boş)* | İlk söz satırı başlayana kadar gösterilecek şablon (en fazla `introSeconds` sn). Boş = kapalı. Örn: `🎵 {title} — {artist}` |
 | `introSeconds` | `10` | Intro şablonunun en fazla gösterileceği süre (3–60 sn). İlk söz satırı başlayınca hemen durur |
 | `emoji` | *(boş)* | Durumun yanına eklenecek tek Unicode emoji (örn. `🎵`) |

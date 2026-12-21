@@ -70,7 +70,7 @@
           </div>
           <div class="badges">
             <span class="badge-pill b-green">Vencord userplugin</span>
-            <span class="badge-pill" id="hero-version">v1.8.1</span>
+            <span class="badge-pill" id="hero-version">v1.8.2</span>
             <span class="badge-pill">Ed25519 imzalı</span>
             <span class="badge-pill">GPL-3.0</span>
           </div>
@@ -238,12 +238,12 @@
         </div>
         <div class="panel stat">
           <span class="stat-label">Son sürüm</span>
-          <span class="stat-value" id="stat-version">v1.8.1</span>
+          <span class="stat-value" id="stat-version">v1.8.2</span>
           <span class="stat-hint" id="stat-date">GitHub</span>
         </div>
         <div class="panel stat">
           <span class="stat-label">İmza</span>
-          <span class="stat-value stat-mono" id="stat-fp">6E39B2B20B39C837</span>
+          <span class="stat-value stat-mono" id="stat-fp">F202FC89771D06E2</span>
           <span class="stat-hint">Ed25519 parmak izi</span>
         </div>
       </div>
@@ -389,7 +389,7 @@
         <article class="panel scard">
           <h3>Ed25519 imzası</h3>
           <p><code>plugin/integrity.ts</code> içindeki manifesto; yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sını imzalar. Plugin açılışta WebCrypto ile doğrular, ayarlarda <b>“İmza: kutsalxenox ✓”</b> gösterir.</p>
-          <p class="fp">Parmak izi: <code id="fp-inline">6E39B2B20B39C837</code></p>
+          <p class="fp">Parmak izi: <code id="fp-inline">F202FC89771D06E2</code></p>
         </article>
         <article class="panel scard">
           <h3>İmzalı güncelleme</h3>
@@ -429,7 +429,7 @@
       </div>
       <div class="psec-grid grid-1 faq">
         <details class="panel"><summary>Durum bazen neden birkaç saniye gecikiyor?</summary><p>Discord'un ayar kaydı rotası yaklaşık 10 saniyede bir kabul eder; Discord istemcisi kendi yeniden dener. Canlı presence yerel ayardan anında yayınlanır.</p></details>
-        <details class="panel"><summary>Şarkıda senkron söz yoksa?</summary><p>Varsayılan olarak o anki şarkı görünür: <code>fallbackFormat</code> = <code>🎵 {title} — {artist}</code> (sözler yüklenirken de bu yazar). Alanı boş bırakırsan durumuna hiç dokunulmaz.</p></details>
+        <details class="panel"><summary>Şarkıda senkron söz yoksa?</summary><p>Varsayılan olarak o anki şarkı görünür: <code>fallbackEnabled</code> açık + <code>fallbackFormat</code> = <code>🎵 {title} — {artist}</code> (sözler yüklenirken de bu yazar; alan boş bırakılsa bile varsayılan şablon kullanılır). Kapatmak için <code>fallbackEnabled</code> kapatılır.</p></details>
         <details class="panel"><summary>Bluetooth kulaklıkta sözler erken geliyor.</summary><p><code>syncOffsetMs</code> ayarını <code>+200…+400</code> yap.</p></details>
         <details class="panel"><summary>Vencord güncellenince plugin silinir mi?</summary><p>Kurulum scripti otomatik güncellemeyi kapatır. Discord güncellemesinden sonra <code>install.ps1 -UpdateVencord -RestartDiscord</code> çalıştır.</p></details>
         <details class="panel"><summary>“Şu an aktif” sayısı nedir?</summary><p>Plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site içinde bulunduğumuz 10 dakikalık dilimin sayısını gösterir; dilim henüz boşsa bir önceki dilime bakar — böylece tek cihaz iki kez sayılmaz. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
@@ -440,7 +440,7 @@
       <footer class="footer">
         <div class="footer-row">
           <span>© 2026 <b>kutsalxenox</b> · SpotifyLyricsStatus · GPL-3.0-or-later</span>
-          <span class="footer-fp">Ed25519 <code id="fp-footer">6E39B2B20B39C837</code></span>
+          <span class="footer-fp">Ed25519 <code id="fp-footer">F202FC89771D06E2</code></span>
           <a href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">github.com/xenoxwork/SpotifyLyricsStatus</a>
         </div>
       </footer>
@@ -463,6 +463,6 @@
 </nav>
 
 <audio id="audio" preload="none" crossorigin="anonymous"></audio>
-<script src="app.js?v=a8dfcb88"></script>
+<script src="app.js?v=bdca8756"></script>
 </body>
 </html>
