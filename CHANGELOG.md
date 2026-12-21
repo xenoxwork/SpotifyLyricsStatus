@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4 — 2026-12-21
+
+- **Eski hatalı kayıt temizlenir:** kalıcı durum artık `recentWrites` + sürüm damgası (`v: 2`) ile saklanıyor; eski sürümlerden kalan (kendi satırımızı "önceki durum" olarak tutan) kayıt yüklemede bir kez atılır. Böylece duraklatınca eski bir söz satırı geri yazılmaz.
+- 51 test.
+
 ## 1.8.3 — 2026-12-21
 
 - **"Durum değişiyor sonra eski haline dönüyor" düzeltildi:** plugin kendi yazdığı son satırı "kullanıcının önceki durumu" sanabiliyordu (Discord yeniden başlayınca ya da geri yükleme yazımı henüz uygulanmadan). Sonra her duraklatma/şarkı değişiminde o eski satırı geri yazıyordu. Artık yazdığımız metin `localStorage`'da da tutuluyor ve `capturePreviousStatus()` kendi satırımızı asla "önceki durum" olarak kaydetmiyor; eski sürümlerden kalan hatalı kayıt da yüklemede atılıyor.

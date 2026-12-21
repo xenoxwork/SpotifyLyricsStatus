@@ -29,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.8.3";
+export const PLUGIN_VERSION = "1.8.4";
 
 /** Built-in "now playing" line: shown until the lyrics arrive and when a song has none. */
 const DEFAULT_FALLBACK_FORMAT = "🎵 {title} — {artist}";
@@ -259,6 +259,10 @@ export const settings = definePluginSettings({
 interface PersistedState {
     previousStatus: CustomStatusValue | null;
     lastWrittenText: string | null;
+    /** Last texts we wrote (lets a later session tell our own line apart from the user's status). */
+    recentWrites?: string[];
+    /** 2 = written by a version that never saves our own line as the previous status. */
+    v?: number;
 }
 
 interface RuntimeState {
@@ -340,6 +344,8 @@ function persistState() {
     const snapshot: PersistedState = {
         previousStatus: state.previousStatus,
         lastWrittenText: state.lastWrittenText,
+        recentWrites: state.recentWrites.slice(-6),
+        v: 2,
     };
     dataSet(PERSIST_KEY, snapshot).catch(() => { });
 }
@@ -355,13 +361,17 @@ async function restorePersistedState() {
 
         const current = readCustomStatus();
         if ((current?.text ?? "") === saved.lastWrittenText) {
-            const prev = saved.previousStatus ?? null;
-            // A "previous status" that is itself our line (bad capture from an older version) is dropped.
-            state.previousStatus = prev && prev.text === saved.lastWrittenText ? null : prev;
+            let prev = saved.previousStatus ?? null;
+            // Older versions could save our own line as the "previous status". A save without the v2 stamp is
+            // distrusted once, and a previous status that is one of our writes is dropped.
+            const ours = prev !== null && (prev.text === saved.lastWrittenText || (saved.recentWrites ?? []).includes(prev.text));
+            if (saved.v !== 2 || ours) prev = null;
+            state.previousStatus = prev;
             state.hasPrevious = true;
             state.lastWrittenText = saved.lastWrittenText;
             rememberOurText(saved.lastWrittenText);
             state.recentWrites.push(saved.lastWrittenText);
+            persistState();
             log("Recovered state from the previous session");
         }
     } catch (e) {
