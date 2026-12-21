@@ -8,7 +8,7 @@
     "use strict";
 
     // Replaced at build time by tools/build-site.mjs — matches the "parmak izi" in the plugin settings.
-    var FINGERPRINT = "3EBAC68040ACB728";
+    var FINGERPRINT = "CF58A61F3958E856";
     var REPO = "xenoxwork/SpotifyLyricsStatus";
     var COUNTER_NS = "spotifylyricsstatus";
     var ATTRIBUTION = "\n\n— SpotifyLyricsStatus · © 2026 kutsalxenox · https://github.com/" + REPO;

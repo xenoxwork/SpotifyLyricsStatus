@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.5 — 2026-12-21
+
+- **Önceki durum yakalama artık geçmiş oturumu bekliyor:** `capturePreviousStatus()` ilk açılışta kayıtlı durum (IndexedDB) yüklenmeden çalışmıyor; yükleme bittiğinde durum hâlâ bizim yazdığımız satırlardan birini gösteriyorsa (Discord bazen bir önceki yazımıza geri dönebiliyor) o da "önceki durum" sayılmıyor. Böylece duraklatınca eski bir söz satırı geri yazılmıyor.
+- 51 test.
+
 ## 1.8.4 — 2026-12-21
 
 - **Eski hatalı kayıt temizlenir:** kalıcı durum artık `recentWrites` + sürüm damgası (`v: 2`) ile saklanıyor; eski sürümlerden kalan (kendi satırımızı "önceki durum" olarak tutan) kayıt yüklemede bir kez atılır. Böylece duraklatınca eski bir söz satırı geri yazılmaz.

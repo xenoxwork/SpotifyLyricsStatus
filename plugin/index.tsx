@@ -29,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.8.4";
+export const PLUGIN_VERSION = "1.8.5";
 
 /** Built-in "now playing" line: shown until the lyrics arrive and when a song has none. */
 const DEFAULT_FALLBACK_FORMAT = "🎵 {title} — {artist}";
@@ -292,6 +292,8 @@ interface RuntimeState {
     manualPauseTrackId: string | null;
     /** When the current pause was first noticed (0 while the track is playing). */
     pausedSince: number;
+    /** True once the persisted state from the previous session has been read (or given up on). */
+    restoreDone: boolean;
     /** When the status first differed from what we wrote, used to confirm a manual edit. */
     manualMismatchSince: number;
     /** Consecutive times the status snapped back to a value that is not ours. */
@@ -321,6 +323,7 @@ function createInitialState(): RuntimeState {
         lyricsFailedAt: 0,
         manualPauseTrackId: null,
         pausedSince: 0,
+        restoreDone: false,
         manualMismatchSince: 0,
         revertCount: 0,
         writing: false,
@@ -360,22 +363,35 @@ async function restorePersistedState() {
         if (!saved?.lastWrittenText) return;
 
         const current = readCustomStatus();
-        if ((current?.text ?? "") === saved.lastWrittenText) {
+        const currentText = current?.text ?? "";
+        const last = saved.lastWrittenText;
+        const recent = saved.recentWrites ?? [];
+        // Our own lines from the previous session: the last one written, or any of the last few (Discord can
+        // still be showing an earlier one of ours when the new session starts).
+        const oursNow = currentText !== "" && (currentText === last || recent.includes(currentText));
+
+        if (currentText === last || oursNow) {
             let prev = saved.previousStatus ?? null;
             // Older versions could save our own line as the "previous status". A save without the v2 stamp is
             // distrusted once, and a previous status that is one of our writes is dropped.
-            const ours = prev !== null && (prev.text === saved.lastWrittenText || (saved.recentWrites ?? []).includes(prev.text));
-            if (saved.v !== 2 || ours) prev = null;
+            const prevOurs = prev !== null && (prev.text === last || recent.includes(prev.text));
+            if (saved.v !== 2 || prevOurs) prev = null;
             state.previousStatus = prev;
             state.hasPrevious = true;
-            state.lastWrittenText = saved.lastWrittenText;
-            rememberOurText(saved.lastWrittenText);
-            state.recentWrites.push(saved.lastWrittenText);
+            state.lastWrittenText = currentText === last ? last : null;
+            if (currentText === last) {
+                rememberOurText(last);
+                state.recentWrites.push(last);
+            } else {
+                rememberOurText(currentText);
+            }
             persistState();
             log("Recovered state from the previous session");
         }
     } catch (e) {
         logger.error("Could not load persisted state", e);
+    } finally {
+        state.restoreDone = true;
     }
 }
 
@@ -794,8 +810,6 @@ function onTrackChange(track: CurrentTrack) {
     state.manualMismatchSince = 0;
     state.revertCount = 0;
 
-    if (!state.hasPrevious) capturePreviousStatus();
-
     const token = ++state.lyricsToken;
     void loadLyrics(track, token);
 }
@@ -823,6 +837,10 @@ function tick() {
 
     state.pausedSince = 0;
     if (track.id !== state.activeTrackId) onTrackChange(track);
+
+    // The user's own status is captured once the persisted state of the previous session has loaded, so our
+    // own last line can never be mistaken for it.
+    if (!state.hasPrevious && state.restoreDone) capturePreviousStatus();
 
     // A transient lyrics failure is retried while the same track keeps playing.
     if (
