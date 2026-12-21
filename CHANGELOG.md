@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 — 2026-12-21
+
+- **Kurulum güncelleme modunu tanır:** `install.ps1` kurulu Vencord dist'inde SpotifyLyricsStatus'u görürse "Güncelleme: kurulu vX → vY (ayarların korunur)" der; kurulu sürüm `spotifyLyricsStatus-install.json` içinde saklanır, güncelse "zaten kurulu ve güncel" yazar. İlk kurulumda "İlk kurulum" notu düşer. Ayarlara dokunulmaz.
+- 51 test.
+
 ## 1.8.0 — 2026-12-21
 
 - **Boş durumdayken sözlerin görünmemesi düzeltildi:** kullanıcının önceki özel durumu boşken Discord yazdığımız satırı henüz göstermiyorsa (yavaş ayar kaydı ya da başarısız yazımın bekleme süresi) bu artık "geri alma" sayılmıyor; eskiden birkaç sayımda plugin şarkı boyunca susuyordu. Bekleme süresinde geri alma sayacı işlemiyor, şarkı değişince sıfırlanıyor.

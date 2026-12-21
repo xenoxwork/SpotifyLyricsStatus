@@ -108,7 +108,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 
 1. Vencord'u kur: https://vencord.dev → **Install** → Windows. Discord'u bir kez açıp Ayarlar → Vencord bölümünün göründüğünü doğrula.
 2. Bu klasörü bir yere çıkar (örn. `C:\SpotifyLyricsStatus`).
-3. **`KURULUM.cmd` dosyasına çift tıkla** — gerisini kendisi yapar (PowerShell'i `Bypass` ile açar, pencere hata/sonuçta kapanmaz, Discord açıksa kapatıp kurar ve yeniden açar). Klasördeki sürüm eskiyse GitHub'daki **son sürümü indirip onu kurar**.
+3. **`KURULUM.cmd` dosyasına çift tıkla** — gerisini kendisi yapar (PowerShell'i `Bypass` ile açar, pencere hata/sonuçta kapanmaz, Discord açıksa kapatıp kurar ve yeniden açar). Klasördeki sürüm eskiyse GitHub'daki **son sürümü indirip onu kurar**. Plugin zaten kuruluysa **güncelleme modu**na geçer ("Güncelleme: kurulu vX → vY"), ayarların korunur; kurulu sürüm `%APPDATA%\Vencord\spotifyLyricsStatus-install.json` içinde tutulur.
 
    İstersen PowerShell'den de çalıştırabilirsin:
 

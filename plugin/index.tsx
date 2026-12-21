@@ -29,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.8.0";
+export const PLUGIN_VERSION = "1.8.1";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";

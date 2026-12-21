@@ -165,6 +165,7 @@ try {
     # ---------------------------------------------------------------- 1b. latest version check
     # The folder may be an old download: if GitHub has a newer release, install that one instead.
     $localVersion = Get-PluginVersion $PluginSrcDir
+    $latestVersion = $null
     Write-Host "    Bu klasordeki surum: $(if ($localVersion) { "v$localVersion" } else { "bilinmiyor" })"
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -194,6 +195,31 @@ try {
         }
     } catch {
         Write-Host "    Surum kontrolu yapilamadi (internet yok olabilir); klasordeki kaynakla devam ediliyor." -ForegroundColor Yellow
+    }
+
+    # ---------------------------------------------------------------- 1c. installed? update mode
+    # Already in the installed Vencord build? Then this run is an update: same steps, settings stay untouched.
+    $installInfoFile = Join-Path $VencordDataDir "spotifyLyricsStatus-install.json"
+    $installedVersion = $null
+    if (Test-Path $installInfoFile) {
+        try {
+            $info = Get-Content -Path $installInfoFile -Raw | ConvertFrom-Json
+            if ($info.version) { $installedVersion = [string]$info.version }
+        } catch { }
+    }
+    $installedRenderer = Join-Path $InstalledDist "renderer.js"
+    $installedPlugin = (Test-Path $installedRenderer) -and (Select-String -Path $installedRenderer -Pattern $PluginName -Quiet)
+    $sourceVersion = Get-PluginVersion $PluginSrcDir
+    if ($installedPlugin) {
+        $haveLabel = "surum bilinmiyor"
+        if ($installedVersion) { $haveLabel = "v$installedVersion" }
+        if ($sourceVersion -and $installedVersion -and ((Compare-SemVer $sourceVersion $installedVersion) -eq 0)) {
+            Write-Step "Guncelleme: SpotifyLyricsStatus zaten kurulu ($haveLabel) ve guncel - yeniden kuruluyor (ayarlarin korunur)"
+        } else {
+            Write-Step "Guncelleme: SpotifyLyricsStatus kurulu ($haveLabel) -> v$sourceVersion (ayarlarin korunur)"
+        }
+    } else {
+        Write-Host "    Ilk kurulum: SpotifyLyricsStatus henuz kurulu degil."
     }
 
     # ---------------------------------------------------------------- 2. Vencord source tree
@@ -330,11 +356,11 @@ try {
     }
     Write-Host "    Kurulu Vencord dist guncellendi ve dogrulandi"
 
-    # ---------------------------------------------------------------- 6b. remember paths for the in-app updater
-    $installInfoFile = Join-Path $VencordDataDir "spotifyLyricsStatus-install.json"
-    $installInfoJson = @{ vencordDir = $VencordDir; projectDir = $ProjectDir } | ConvertTo-Json
+    # ---------------------------------------------------------------- 6b. remember paths + version for the in-app updater
+    $installedNow = Get-PluginVersion $PluginSrcDir
+    $installInfoJson = @{ vencordDir = $VencordDir; projectDir = $ProjectDir; version = $installedNow } | ConvertTo-Json
     [System.IO.File]::WriteAllText($installInfoFile, $installInfoJson, (New-Object System.Text.UTF8Encoding($false)))
-    Write-Host "    Kurulum bilgisi yazildi: $installInfoFile"
+    Write-Host "    Kurulum bilgisi yazildi: $installInfoFile (surum: $(if ($installedNow) { "v$installedNow" } else { "?" }))"
 
     # ---------------------------------------------------------------- 7. keep the custom build safe
     if (-not $KeepAutoUpdate) {
