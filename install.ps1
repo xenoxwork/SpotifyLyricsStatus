@@ -75,6 +75,26 @@ function Fail([string]$Message) {
     exit 1
 }
 
+function Get-PluginVersion([string]$Dir) {
+    $index = Join-Path $Dir "index.tsx"
+    if (-not (Test-Path $index)) { return $null }
+    $m = Select-String -Path $index -Pattern 'PLUGIN_VERSION\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"' | Select-Object -First 1
+    if ($m -and $m.Matches.Count -gt 0) { return $m.Matches[0].Groups[1].Value }
+    return $null
+}
+
+function Compare-SemVer([string]$a, [string]$b) {
+    $pa = @(($a.TrimStart("v") -split "\.") | ForEach-Object { [int]$_ })
+    $pb = @(($b.TrimStart("v") -split "\.") | ForEach-Object { [int]$_ })
+    for ($i = 0; $i -lt 3; $i++) {
+        $x = 0; if ($i -lt $pa.Count) { $x = $pa[$i] }
+        $y = 0; if ($i -lt $pb.Count) { $y = $pb[$i] }
+        if ($x -gt $y) { return 1 }
+        if ($x -lt $y) { return -1 }
+    }
+    return 0
+}
+
 function Start-Discord {
     $updateExe = Join-Path $env:LOCALAPPDATA "Discord\Update.exe"
     if (Test-Path $updateExe) {
@@ -141,6 +161,40 @@ try {
               "        Discord'u bir kez acip Ayarlar -> Vencord gorundugunu dogrula, sonra KURULUM.cmd'yi tekrar ac.")
     }
     if (-not (Test-Path $PluginSrcDir)) { Fail "Plugin kaynagi yok: $PluginSrcDir  (zip'i eksik cikarmis olabilirsin)." }
+
+    # ---------------------------------------------------------------- 1b. latest version check
+    # The folder may be an old download: if GitHub has a newer release, install that one instead.
+    $localVersion = Get-PluginVersion $PluginSrcDir
+    Write-Host "    Bu klasordeki surum: $(if ($localVersion) { "v$localVersion" } else { "bilinmiyor" })"
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    } catch { }
+    try {
+        $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/xenoxwork/SpotifyLyricsStatus/releases/latest" -Headers @{ "User-Agent" = "SpotifyLyricsStatus-installer"; "Accept" = "application/vnd.github+json" } -TimeoutSec 20
+        $latestVersion = ([string]$release.tag_name).TrimStart("v")
+        $asset = @($release.assets) | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+        Write-Host "    GitHub'daki son surum: v$latestVersion"
+        if ($latestVersion -and $asset -and ((-not $localVersion) -or ((Compare-SemVer $latestVersion $localVersion) -gt 0))) {
+            Write-Step "Yeni surum indiriliyor: v$latestVersion (klasordeki: $(if ($localVersion) { "v$localVersion" } else { "?" }))"
+            $relZip = Join-Path $env:TEMP "SpotifyLyricsStatus-v$latestVersion.zip"
+            $relTmp = Join-Path $env:TEMP "SpotifyLyricsStatus-v$latestVersion"
+            if (Test-Path $relTmp) { Remove-Item -Path $relTmp -Recurse -Force }
+            Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $relZip
+            Expand-Archive -Path $relZip -DestinationPath $relTmp -Force
+            $newPlugin = Get-ChildItem -Path $relTmp -Recurse -Directory -Filter "plugin" |
+                Where-Object { Test-Path (Join-Path $_.FullName "index.tsx") } | Select-Object -First 1
+            if ($newPlugin) {
+                $PluginSrcDir = $newPlugin.FullName
+                Write-Host "    Plugin kaynagi guncellendi: v$latestVersion ($PluginSrcDir)"
+            } else {
+                Write-Host "    Indirilen zip'te plugin klasoru yok; mevcut kaynak kullanilacak." -ForegroundColor Yellow
+            }
+        } else {
+            Write-Host "    Surum guncel; klasordeki kaynak kullanilacak."
+        }
+    } catch {
+        Write-Host "    Surum kontrolu yapilamadi (internet yok olabilir); klasordeki kaynakla devam ediliyor." -ForegroundColor Yellow
+    }
 
     # ---------------------------------------------------------------- 2. Vencord source tree
     if (-not (Test-Path (Join-Path $VencordDir "package.json"))) {

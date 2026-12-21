@@ -29,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.7.0";
+export const PLUGIN_VERSION = "1.8.0";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -133,8 +133,8 @@ export const settings = definePluginSettings({
     },
     fallbackFormat: {
         type: OptionType.STRING,
-        description: "Senkron söz bulunamadığında gösterilecek şablon. Boş = şarkı adı vb. yazma, kullanıcının kendi durumunu koru",
-        default: "",
+        description: "Sözler gelene kadar / senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazma, kullanıcının kendi durumunu koru",
+        default: "🎵 {title} — {artist}",
         placeholder: "🎵 {title} — {artist}",
     },
     introFormat: {
@@ -635,10 +635,22 @@ function isManualChange(track: CurrentTrack): boolean {
         return false;
     }
 
-    const isRevert = currentText === (state.previousStatus?.text ?? "")
-        || state.recentWrites.includes(currentText);
+    const previousText = state.previousStatus?.text ?? "";
+
+    // The user had no custom status and Discord shows none right now either: our write simply has not
+    // landed yet (slow settings store, a failed write waiting for its backoff). Nothing of the user's
+    // is at stake, so retry quietly — this must never count as a revert and never pause the track.
+    if (currentText === "" && previousText === "") {
+        state.manualMismatchSince = 0;
+        return false;
+    }
+
+    const isRevert = currentText === previousText || state.recentWrites.includes(currentText);
 
     if (isRevert || Date.now() - state.startedAt < STARTUP_GRACE_MS) {
+        // While a failed write is backing off there is nothing to re-apply yet: do not burn the revert budget.
+        if (Date.now() < state.backoffUntil) return false;
+
         state.revertCount++;
         state.manualMismatchSince = 0;
 
@@ -728,6 +740,8 @@ function onTrackChange(track: CurrentTrack) {
     state.lyricsForTrackId = null;
     state.lyricsFailedAt = 0;
     state.manualPauseTrackId = null;
+    state.manualMismatchSince = 0;
+    state.revertCount = 0;
 
     if (!state.hasPrevious) capturePreviousStatus();
 

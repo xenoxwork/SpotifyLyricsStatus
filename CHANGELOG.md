@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 — 2026-12-21
+
+- **Boş durumdayken sözlerin görünmemesi düzeltildi:** kullanıcının önceki özel durumu boşken Discord yazdığımız satırı henüz göstermiyorsa (yavaş ayar kaydı ya da başarısız yazımın bekleme süresi) bu artık "geri alma" sayılmıyor; eskiden birkaç sayımda plugin şarkı boyunca susuyordu. Bekleme süresinde geri alma sayacı işlemiyor, şarkı değişince sıfırlanıyor.
+- **Sözler gelene kadar / söz yokken şarkı adı:** `fallbackFormat` varsayılanı artık `🎵 {title} — {artist}`. Sözler yüklenirken, senkron söz yoksa ya da şarkıda söz bulunamazsa o anki şarkı adı-sanatçı görünür (alanı boş bırakırsan eski davranış: durumuna dokunulmaz).
+- **Kurulum en son sürümü indirir:** `install.ps1` GitHub'daki son Release'i kontrol eder; klasördeki sürüm eskiyse son sürümün ZIP'ini indirip onun plugin kaynağını derler (internet yoksa klasördeki kaynakla devam eder).
+- 51 test.
+
 ## 1.7.0 — 2026-12-21
 
 - **Çeviri aç/kapa + dil listesi:** `translateEnabled` (varsayılan **açık**) ve `translateTo` artık bir seçim listesi (Türkçe varsayılan; English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 日本語, 한국어, 中文). Eskiden `translateTo` boş bırakıldığı için çeviri kullanıcılarda "kapalı" görünüyordu.

@@ -75,6 +75,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 - **Önceki durumun korunması** — şarkı değişince / duraklatınca / plugin kapanınca önceki durumun geri yüklenir; elle yazdığın durum ezilmez; Discord ayarı geri alırsa plugin satırı tekrar yazar.
 - **Duraklama toleransı** — `pauseGraceSec` (varsayılan 3 sn): kısa duraklamada (seek, reklam, şarkı arası) durum titremez, satır ekranda kalır; süre dolarsa önceki duruma dönülür.
 - **Intro şarkı şeridi** — `introFormat` + `introSeconds`: ilk söz satırı başlayana kadar şarkı adı/sanatçı (veya istediğin şablon) görünür.
+- **Sözler gelene kadar şarkı adı** — `fallbackFormat` (varsayılan `🎵 {title} — {artist}`): sözler yüklenirken, senkron söz yoksa ya da söz bulunamazsa o anki şarkı görünür.
 - **Çökme kurtarma** — Discord çökerse/force-kill edilirse sonraki açılışta ekranda kalan satırın plugin'e ait olduğu anlaşılır, senin gerçek durumun geri yüklenir.
 - **Uzun satır kaydırma** — 128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.
 - **Şablon değişkenleri** — `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{prev}` (önceki satır), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`), `{title}`, `{artist}`, `{album}`.
@@ -107,7 +108,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 
 1. Vencord'u kur: https://vencord.dev → **Install** → Windows. Discord'u bir kez açıp Ayarlar → Vencord bölümünün göründüğünü doğrula.
 2. Bu klasörü bir yere çıkar (örn. `C:\SpotifyLyricsStatus`).
-3. **`KURULUM.cmd` dosyasına çift tıkla** — gerisini kendisi yapar (PowerShell'i `Bypass` ile açar, pencere hata/sonuçta kapanmaz, Discord açıksa kapatıp kurar ve yeniden açar).
+3. **`KURULUM.cmd` dosyasına çift tıkla** — gerisini kendisi yapar (PowerShell'i `Bypass` ile açar, pencere hata/sonuçta kapanmaz, Discord açıksa kapatıp kurar ve yeniden açar). Klasördeki sürüm eskiyse GitHub'daki **son sürümü indirip onu kurar**.
 
    İstersen PowerShell'den de çalıştırabilirsin:
 
@@ -173,7 +174,7 @@ Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → diş
 | `syncOffsetMs` | `0` | Söz senkron kayması (ms, −1000…+1000). Bluetooth kulaklıkta ses gecikirse `+200…+400`; söz erken geliyorsa negatif |
 | `translateEnabled` | açık | Sözleri seçilen dile çevir (Google Translate). Kapatınca orijinal satır gösterilir |
 | `translateTo` | `tr` | Çeviri dili: Türkçe, English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 日本語, 한국어, 中文 (listeden seçilir) |
-| `fallbackFormat` | *(boş)* | Senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazılmaz, kendi durumun korunur. İstersen `🎵 {title} — {artist}` |
+| `fallbackFormat` | `🎵 {title} — {artist}` | Sözler gelene kadar / senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazılmaz, kendi durumun korunur |
 | `introFormat` | *(boş)* | İlk söz satırı başlayana kadar gösterilecek şablon (en fazla `introSeconds` sn). Boş = kapalı. Örn: `🎵 {title} — {artist}` |
 | `introSeconds` | `10` | Intro şablonunun en fazla gösterileceği süre (3–60 sn). İlk söz satırı başlayınca hemen durur |
 | `emoji` | *(boş)* | Durumun yanına eklenecek tek Unicode emoji (örn. `🎵`) |
