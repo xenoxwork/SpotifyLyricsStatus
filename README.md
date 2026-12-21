@@ -79,7 +79,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 - **Uzun satır kaydırma** — 128 karakteri aşan satırlar kırpılmaz; kelime sınırından bölünüp satır süresi boyunca sırayla gösterilir.
 - **Şablon değişkenleri** — `{lyrics}`, `{original}`, `{progress}` (8 bloklu ilerleme çubuğu `▰▰▰▱▱▱▱▱`), `{prev}` (önceki satır), `{next}` (sıradaki satır), `{elapsed}` (`1:23`), `{remaining}` (`-2:10`), `{title}`, `{artist}`, `{album}`.
 - **Senkron kalibrasyonu** — `syncOffsetMs` ile Bluetooth/gecikmeli sese göre sözleri öne/arkaya kaydırma.
-- **Satır çevirisi (isteğe bağlı)** — `translateTo` (örn. `tr`) ile her satır çevrilir; sıradaki 5 satır önceden çevrilir, `{lyrics}` / `{original}` şablon değişkenleri vardır.
+- **Satır çevirisi (aç/kapa)** — `translateEnabled` (varsayılan **açık**) + `translateTo` dil listesi (Türkçe varsayılan; English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 日本語, 한국어, 中文). Sıradaki 5 satır önceden çevrilir; `{lyrics}` / `{original}` şablon değişkenleri vardır. Üç Google uç noktası sırayla denenir (biri engellenirse diğeri devreye girer).
 - **Yayıncı modu koruması** — yayıncı modu açıkken duruma dokunulmaz.
 - **Vencord Toolbox aksiyonları** — "Sözleri yenile", "Durumu geri yükle ve duraklat".
 - **Uzak güncelleme (GitHub + Ed25519 imza)** — plugin açılışta `update.json`'u kontrol eder; güncelleme yalnızca yapımcının özel anahtarıyla imzalanmışsa kurulur (ayarlardan tek tıkla kontrol + kur + yeniden başlat).
@@ -97,7 +97,7 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 | Discord masaüstü + **Vencord** | Resmi installer ile kurulu olmalı: https://vencord.dev |
 | Spotify hesabı Discord'a bağlı | Discord Ayarlar → Bağlantılar → Spotify |
 | Discord'da Spotify etkinliği açık | Discord Ayarlar → Etkinlik Gizliliği → "Şu anda oynadığım oyunu durum mesajı olarak göster" |
-| Node.js ≥ 22, pnpm, git | Sadece derleme için; `install.ps1` ilk çalıştırmada Vencord kaynağını klonlar |
+| Node.js ≥ 22 | Sadece derleme için. `pnpm` yoksa `npm i -g pnpm` ile kurulur; Vencord kaynağı git yoksa zip olarak indirilir |
 
 > Eklenti yalnızca Discord masaüstü içindir (`spotifyLyricsStatus.desktop` hedefi); web Vencord'da görünmez.
 
@@ -107,7 +107,9 @@ Discord durumun:   Never gonna give you up, never gonna let you down
 
 1. Vencord'u kur: https://vencord.dev → **Install** → Windows. Discord'u bir kez açıp Ayarlar → Vencord bölümünün göründüğünü doğrula.
 2. Bu klasörü bir yere çıkar (örn. `C:\SpotifyLyricsStatus`).
-3. PowerShell aç ve çalıştır:
+3. **`KURULUM.cmd` dosyasına çift tıkla** — gerisini kendisi yapar (PowerShell'i `Bypass` ile açar, pencere hata/sonuçta kapanmaz, Discord açıksa kapatıp kurar ve yeniden açar).
+
+   İstersen PowerShell'den de çalıştırabilirsin:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "C:\SpotifyLyricsStatus\install.ps1"
@@ -169,7 +171,8 @@ Discord → Ayarlar → Vencord → Plugins → **SpotifyLyricsStatus** → diş
 |---|---|---|
 | `statusFormat` | `{lyrics}` | Çalınan satır için şablon. Değişkenler: `{lyrics}`, `{original}`, `{progress}`, `{prev}`, `{next}`, `{elapsed}`, `{remaining}`, `{title}`, `{artist}`, `{album}`. Örn: `♪ {lyrics}` veya `{progress} {lyrics}` |
 | `syncOffsetMs` | `0` | Söz senkron kayması (ms, −1000…+1000). Bluetooth kulaklıkta ses gecikirse `+200…+400`; söz erken geliyorsa negatif |
-| `translateTo` | *(boş)* | Sözleri bu dile çevir (boş = kapalı). Örn: `tr`, `en`, `de`. `{lyrics}` = çeviri, `{original}` = orijinal |
+| `translateEnabled` | açık | Sözleri seçilen dile çevir (Google Translate). Kapatınca orijinal satır gösterilir |
+| `translateTo` | `tr` | Çeviri dili: Türkçe, English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 日本語, 한국어, 中文 (listeden seçilir) |
 | `fallbackFormat` | *(boş)* | Senkron söz yokken gösterilecek şablon. Boş = şarkı adı vb. yazılmaz, kendi durumun korunur. İstersen `🎵 {title} — {artist}` |
 | `introFormat` | *(boş)* | İlk söz satırı başlayana kadar gösterilecek şablon (en fazla `introSeconds` sn). Boş = kapalı. Örn: `🎵 {title} — {artist}` |
 | `introSeconds` | `10` | Intro şablonunun en fazla gösterileceği süre (3–60 sn). İlk söz satırı başlayınca hemen durur |
@@ -273,6 +276,9 @@ Vencord Toolbox menüsünde **SpotifyLyricsStatus** grubu altında:
 | Durum takılı kaldı | Spotify'ı kapat / başka şarkı aç. `restoreOnPause` açıksa duraklatınca önceki duruma döner |
 | Vencord güncellemesinden sonra plugin kayboldu | Otomatik güncelleme kapatılmamıştı. `install.ps1` tekrar çalıştırılır |
 | Discord güncellendi, Vencord çalışmıyor | `install.ps1 -UpdateVencord -RestartDiscord` |
+| Kurulum penceresi açılıp hemen kapanıyor / hiçbir şey olmuyor | `install.ps1`'i çift tıklamak yerine **`KURULUM.cmd`**'ye çift tıkla — pencere hata olsa da açık kalır ve mesajı gösterir (Node.js 22+, pnpm, Vencord kontrolü) |
+| "Vencord kurulu değil" diyor | Vencord'u resmi installer ile kur (https://vencord.dev), Discord'u bir kez aç, sonra `KURULUM.cmd`'yi tekrar çalıştır |
+| Çeviri görünmüyor | Ayarlarda `translateEnabled` açık mı ve `translateTo` doğru dil mi? Çeviri gelene kadar orijinal satır görünür; ilk satırda 1–2 sn sürebilir |
 
 Konsol logları için `debug` ayarını aç: Discord geliştirici konsolu (Ctrl+Shift+I → Console → `[SpotifyLyricsStatus]`); aynı satırlar `%APPDATA%\discord\logs\renderer_js.log` içine de yazılır.
 

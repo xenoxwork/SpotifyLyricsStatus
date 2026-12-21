@@ -29,7 +29,7 @@ const logger = new Logger("SpotifyLyricsStatus");
 
 const Native = VencordNative.pluginHelpers.SpotifyLyricsStatus as PluginNative<typeof import("./native")>;
 
-export const PLUGIN_VERSION = "1.6.0";
+export const PLUGIN_VERSION = "1.7.0";
 
 type IntegrityStatus = "checking" | "verified" | "failed" | "unsupported";
 let integrityStatus: IntegrityStatus = "checking";
@@ -108,11 +108,28 @@ export const settings = definePluginSettings({
         default: 0,
         stickToMarkers: true,
     },
+    translateEnabled: {
+        type: OptionType.BOOLEAN,
+        description: "Sözleri seçilen dile çevir (Google Translate). Açıkken {lyrics} çeviriyi, {original} orijinal satırı verir",
+        default: true,
+    },
     translateTo: {
-        type: OptionType.STRING,
-        description: "Sözleri bu dile çevir (boş = kapalı). Örn: tr, en, de. Çeviri gelene kadar orijinal satır görünür; {lyrics} = çeviri, {original} = orijinal",
-        default: "",
-        placeholder: "tr",
+        type: OptionType.SELECT,
+        description: "Çeviri dili (translateEnabled açıkken). Çeviri gelene kadar orijinal satır görünür",
+        options: [
+            { label: "Türkçe", value: "tr", default: true },
+            { label: "English", value: "en" },
+            { label: "Deutsch", value: "de" },
+            { label: "Français", value: "fr" },
+            { label: "Español", value: "es" },
+            { label: "Italiano", value: "it" },
+            { label: "Português", value: "pt" },
+            { label: "Русский", value: "ru" },
+            { label: "العربية", value: "ar" },
+            { label: "日本語", value: "ja" },
+            { label: "한국어", value: "ko" },
+            { label: "中文 (简体)", value: "zh-cn" },
+        ],
     },
     fallbackFormat: {
         type: OptionType.STRING,
@@ -396,8 +413,12 @@ function getSyncOffsetMs(): number {
     return Number.isFinite(value) ? value : 0;
 }
 
+const LANGUAGE_CODE = /^[a-z]{2,3}(?:-[a-z]{2,4})?$/;
+
 function getTargetLanguage(): string {
-    return (settings.store.translateTo ?? "").trim().toLowerCase();
+    if (!settings.store.translateEnabled) return "";
+    const lang = (settings.store.translateTo ?? "").trim().toLowerCase();
+    return LANGUAGE_CODE.test(lang) ? lang : "";
 }
 
 /**

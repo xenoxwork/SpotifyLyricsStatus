@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 — 2026-12-21
+
+- **Çeviri aç/kapa + dil listesi:** `translateEnabled` (varsayılan **açık**) ve `translateTo` artık bir seçim listesi (Türkçe varsayılan; English, Deutsch, Français, Español, Italiano, Português, Русский, العربية, 日本語, 한국어, 中文). Eskiden `translateTo` boş bırakıldığı için çeviri kullanıcılarda "kapalı" görünüyordu.
+- **Çeviri dayanıklılığı:** satır çevirisi artık üç Google uç noktasını sırayla dener (anahtarlı `translate-pa` → anahtarsız `gtx` → `clients5`); biri engellenir veya anahtar düşerse diğeri devreye girer.
+- **Kurulum (`install.ps1` + yeni `KURULUM.cmd`):** çift tıklamayla çalışan `KURULUM.cmd` eklendi; pencere artık hata/sonuçta kapanmıyor (Enter bekliyor); `pnpm` yoksa `npm i -g pnpm` ile kuruluyor; `git` yoksa Vencord kaynağı zip olarak indiriliyor; Discord açıksa kurulum öncesi kapatılıp sonra yeniden başlatılıyor (dosya kilidi yüzünden kopyalama başarısız olmuyor); kopyalama sonrası kurulu `renderer.js` doğrulanıyor.
+- 51 test.
+
 ## 1.6.0 — 2026-12-20
 
 - **Intro şarkı şeridi (`introFormat` + `introSeconds`)**: sözler başlamadan önce (şarkının girişinde) istediğin şablon görünür — örn. `🎵 {title} — {artist}`. İlk söz satırı başlayınca hemen durur; `introSeconds` dolunca `fallbackFormat`'a (o da boşsa kullanıcının kendi durumuna) döner.

@@ -9,15 +9,15 @@
 export const INTEGRITY = {
     author: "kutsalxenox",
     discordId: "719161044798275636",
-    version: "1.6.0",
+    version: "1.7.0",
     algorithm: "Ed25519",
     publicKey: "fw8un0GhaeLCh04GqnDkJ3DRXwxEgitZ/W5g6zyxwgU=",
-    fingerprint: "769F70542D4BC0B3",
+    fingerprint: "CD78E13D1CD0FFD2",
     files: {
-        "index.tsx": "f73a6cddda0b24a41a1ad2d23dc2404386723bd05f7dc933fd5a2be77218a67c",
+        "index.tsx": "5d2ef7d9776957bfffcf0ba28b734bdef1721183a2b582836278d8f07249891d",
         "lrc.ts": "b541ecae5c17bb6ac820d1be208af67b43ee1e2afab983b24df4f033416a5d9f",
         "lyrics.ts": "8b10e831d3a8aead410055d6faf5226a67ea0077c9a880d21c32dc1f7e740b63",
-        "native.ts": "ed15d4424e653a8e8a0feb9a7cdb723013702290283d4081acf6386d6ebf6c45",
+        "native.ts": "b295733c002046005bac3da3fd81dedd45ca129c93eb49d03458a49e3d4925fa",
         "pause.ts": "077f74cf13c35c5b89a9325696d9c9311b41f728be0d5c2f11c17f65e7ddf7e5",
         "spotify.ts": "d2c78a59223227a2e28e9e0280215b140b0b4e23c5122c919f83f023b1d72743",
         "status.ts": "6d3361cf53d4ad637eb88eabf6494c6f7d59b6b15fc7245ff4fef0784e1544a5",
@@ -26,7 +26,7 @@ export const INTEGRITY = {
         "updateCore.ts": "25335cbeea27136b72eda1134e673b642338a6c96c022cee70edfa9de7f9ace8",
         "updater.ts": "2756f7c1ca32202f26cd146b8fc24cdaf6619ebcb57e35bda0d97407faf37d92",
     },
-    signature: "bSgvO3G0dwltmAwLxkm6brbRKAAMCbzxu39OSTUji50YPKeyW5KPmU209qPlgh4vviJZnaplpvYQIlSl4Hw4Ag==",
+    signature: "ntOZHuk+2CYqu6LA45iG9nXtJjFLe2yrAKU/ibsk1tGQqXSdoJe/6tsclTEjgZZE66BUjOHEg8jsZ3QAD4LfDg==",
 } as const;
 
 /** Canonical byte string that was signed (must match tools/sign-integrity.mjs). */

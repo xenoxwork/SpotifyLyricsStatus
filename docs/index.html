@@ -70,7 +70,7 @@
           </div>
           <div class="badges">
             <span class="badge-pill b-green">Vencord userplugin</span>
-            <span class="badge-pill" id="hero-version">v1.6.0</span>
+            <span class="badge-pill" id="hero-version">v1.7.0</span>
             <span class="badge-pill">Ed25519 imzalı</span>
             <span class="badge-pill">GPL-3.0</span>
           </div>
@@ -238,12 +238,12 @@
         </div>
         <div class="panel stat">
           <span class="stat-label">Son sürüm</span>
-          <span class="stat-value" id="stat-version">v1.6.0</span>
+          <span class="stat-value" id="stat-version">v1.7.0</span>
           <span class="stat-hint" id="stat-date">GitHub</span>
         </div>
         <div class="panel stat">
           <span class="stat-label">İmza</span>
-          <span class="stat-value stat-mono" id="stat-fp">769F70542D4BC0B3</span>
+          <span class="stat-value stat-mono" id="stat-fp">CD78E13D1CD0FFD2</span>
           <span class="stat-hint">Ed25519 parmak izi</span>
         </div>
       </div>
@@ -286,7 +286,7 @@
         <article class="panel fcard">
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
           <h3>Satır çevirisi</h3>
-          <p><code>translateTo: tr</code> ile her satır çevrilir; sıradaki 5 satır önceden çevrilir. <code>{lyrics}</code> çeviri, <code>{original}</code> orijinal.</p>
+          <p><code>translateEnabled</code> (varsayılan açık) + <code>translateTo</code> dil listesi — aç/kapa. Sıradaki 5 satır önceden çevrilir, üç Google uç noktası sırayla denenir. <code>{lyrics}</code> çeviri, <code>{original}</code> orijinal.</p>
         </article>
         <article class="panel fcard">
           <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
@@ -358,12 +358,13 @@
         <ol class="panel steps">
           <li><b>Vencord'u kur.</b> <a href="https://vencord.dev" target="_blank" rel="noopener">vencord.dev</a> → Install → Windows. Discord'u bir kez aç, Ayarlar → Vencord göründüğünü doğrula.</li>
           <li><b>Son sürümü indir.</b> <a href="https://github.com/xenoxwork/SpotifyLyricsStatus/releases/latest" target="_blank" rel="noopener">Releases</a> sayfasındaki ZIP'i bir klasöre çıkar.</li>
-          <li><b>PowerShell'de çalıştır.</b> Script Vencord kaynağını klonlar, plugin'i kopyalar, derler, dist'i yedekleyip kurar.</li>
+          <li><b>KURULUM.cmd'ye çift tıkla.</b> Script Vencord kaynağını indirir (git yoksa zip), plugin'i kopyalar, derler, Discord'u kapatıp dist'i yedekleyerek kurar ve geri açar. Pencere hata olsa da kapanmaz.</li>
           <li><b>Aç ve dinle.</b> Discord → Ayarlar → Vencord → Plugins → <b>SpotifyLyricsStatus</b> açık (varsayılan). Spotify'da şarkı başlat.</li>
         </ol>
         <div class="panel terminal">
           <div class="terminal-bar"><span></span><span></span><span></span><em>PowerShell</em></div>
-          <pre><code><span class="c-dim"># klasörde:</span>
+          <pre><code><span class="c-dim"># en kolay: KURULUM.cmd dosyasına çift tıkla</span>
+<span class="c-dim"># ya da PowerShell'de:</span>
 <span class="c-green">powershell</span> -ExecutionPolicy Bypass -File .\install.ps1 -RestartDiscord
 
 <span class="c-dim"># Vencord güncellemesinden sonra:</span>
@@ -388,7 +389,7 @@
         <article class="panel scard">
           <h3>Ed25519 imzası</h3>
           <p><code>plugin/integrity.ts</code> içindeki manifesto; yapımcı adı, Discord ID, sürüm ve her kaynak dosyanın SHA-256'sını imzalar. Plugin açılışta WebCrypto ile doğrular, ayarlarda <b>“İmza: kutsalxenox ✓”</b> gösterir.</p>
-          <p class="fp">Parmak izi: <code id="fp-inline">769F70542D4BC0B3</code></p>
+          <p class="fp">Parmak izi: <code id="fp-inline">CD78E13D1CD0FFD2</code></p>
         </article>
         <article class="panel scard">
           <h3>İmzalı güncelleme</h3>
@@ -434,11 +435,12 @@
         <details class="panel"><summary>“Şu an aktif” sayısı nedir?</summary><p>Plugin 10 dakikalık UTC dilimlerinde en fazla bir kez anonim bir sayaç pingi atar (kimlik yok). Site içinde bulunduğumuz 10 dakikalık dilimin sayısını gösterir; dilim henüz boşsa bir önceki dilime bakar — böylece tek cihaz iki kez sayılmaz. Ayarlardan <code>shareAnonymousStats</code> kapatılabilir.</p></details>
         <details class="panel"><summary>Şarkı başlarken sözlerden önce ne gösterebilirim?</summary><p><code>introFormat</code> ayarına örn. <code>🎵 {title} — {artist}</code> yaz; ilk söz satırı başlayana kadar (en fazla <code>introSeconds</code> saniye) bu şablon görünür. Süre dolunca <code>fallbackFormat</code>'a, o da boşsa kendi durumuna döner.</p></details>
         <details class="panel"><summary>Müziği kısa süre duraklatınca durum neden değişmiyor?</summary><p><code>pauseGraceSec</code> (varsayılan 3 sn) kısa duraklamalarda durumun titremesini engeller: seek, reklam ya da iki şarkı arasındaki boşlukta satır ekranda kalır. Duraklama bu süreyi geçerse önceki durumun geri gelir; <code>0</code> yaparsan hemen döner. Yayıncı modu bu süreyi beklemeden anında temizler.</p></details>
+        <details class="panel"><summary>Çeviri nasıl açılıp kapanıyor?</summary><p>Ayarlarda <code>translateEnabled</code> anahtarı (varsayılan <b>açık</b>) ve <code>translateTo</code> dil listesi var — varsayılan Türkçe. Kapatınca orijinal satır gösterilir; <code>{lyrics}</code> çeviriyi, <code>{original}</code> orijinali verir. Çeviri gelene kadar (ilk satırda 1–2 sn) orijinal görünür.</p></details>
       </div>
       <footer class="footer">
         <div class="footer-row">
           <span>© 2026 <b>kutsalxenox</b> · SpotifyLyricsStatus · GPL-3.0-or-later</span>
-          <span class="footer-fp">Ed25519 <code id="fp-footer">769F70542D4BC0B3</code></span>
+          <span class="footer-fp">Ed25519 <code id="fp-footer">CD78E13D1CD0FFD2</code></span>
           <a href="https://github.com/xenoxwork/SpotifyLyricsStatus" target="_blank" rel="noopener">github.com/xenoxwork/SpotifyLyricsStatus</a>
         </div>
       </footer>
@@ -461,6 +463,6 @@
 </nav>
 
 <audio id="audio" preload="none" crossorigin="anonymous"></audio>
-<script src="app.js?v=4f58d044"></script>
+<script src="app.js?v=fd545337"></script>
 </body>
 </html>

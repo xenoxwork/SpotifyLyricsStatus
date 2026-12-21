@@ -20,12 +20,14 @@ import { compareVersions, UpdateManifest, verifyUpdateManifest } from "./updateC
 const LRCLIB_ORIGIN = "https://lrclib.net";
 const LYRICA_ORIGIN = "https://lyrica.thororen.com";
 const TRANSLATE_ORIGIN = "https://translate-pa.googleapis.com";
+const TRANSLATE_GTX_ORIGIN = "https://translate.googleapis.com";
+const TRANSLATE_CLIENTS5_ORIGIN = "https://clients5.google.com";
 const COUNTER_ORIGIN = "https://abacus.jasoncameron.dev";
 const COUNTER_NAMESPACE = "spotifylyricsstatus";
 const COUNTER_KEY = /^[a-z0-9-]{1,64}$/;
 /** Public web-client key the Vencord Translate plugin also uses. */
 const TRANSLATE_KEY = "AIzaSyDLEeFI5OtFBwYBIoK_jj5m32rZK5CkCXA";
-const USER_AGENT = "SpotifyLyricsStatus/1.2.0 (Vencord userplugin)";
+const USER_AGENT = "SpotifyLyricsStatus/1.7.0 (Vencord userplugin)";
 const REQUEST_TIMEOUT_MS = 8000;
 const UPDATE_TIMEOUT_MS = 15000;
 const BUILD_TIMEOUT_MS = 300_000;
@@ -43,6 +45,8 @@ const DIST_FILES = [
 CspPolicies["lrclib.net"] = ConnectSrc;
 CspPolicies["lyrica.thororen.com"] = ConnectSrc;
 CspPolicies["translate-pa.googleapis.com"] = ConnectSrc;
+CspPolicies["translate.googleapis.com"] = ConnectSrc;
+CspPolicies["clients5.google.com"] = ConnectSrc;
 
 export interface LyricsApiResponse {
     /** HTTP status, or -1 when the request itself failed (offline, timeout, DNS…). */
@@ -87,14 +91,7 @@ export async function fetchLyrica(_event: IpcMainInvokeEvent, artist: string, so
     return getJson(`${LYRICA_ORIGIN}/lyrics/?${params}`);
 }
 
-export async function translateLine(_event: IpcMainInvokeEvent, text: string, targetLang: string): Promise<LyricsApiResponse> {
-    if (typeof text !== "string" || !text.trim() || text.length > 500) {
-        throw new Error("Invalid translation text");
-    }
-    if (typeof targetLang !== "string" || !LANGUAGE_CODE.test(targetLang)) {
-        throw new Error("Invalid target language");
-    }
-
+async function translateWithPaApi(text: string, targetLang: string): Promise<string | null> {
     const params = new URLSearchParams({
         "params.client": "gtx",
         "dataTypes": "TRANSLATION",
@@ -103,8 +100,72 @@ export async function translateLine(_event: IpcMainInvokeEvent, text: string, ta
         "query.targetLanguage": targetLang,
         "query.text": text,
     });
+    const res = await getJson(`${TRANSLATE_ORIGIN}/v1/translate?${params}`);
+    if (res.status !== 200) return null;
+    try {
+        const data = JSON.parse(res.body);
+        return typeof data?.translation === "string" && data.translation.trim() ? data.translation : null;
+    } catch {
+        return null;
+    }
+}
 
-    return getJson(`${TRANSLATE_ORIGIN}/v1/translate?${params}`);
+/** Classic gtx endpoint (no key): [[["translated","source",…],…], …]. */
+async function translateWithGtx(text: string, targetLang: string): Promise<string | null> {
+    const params = new URLSearchParams({ client: "gtx", sl: "auto", tl: targetLang, dt: "t", q: text });
+    const res = await getJson(`${TRANSLATE_GTX_ORIGIN}/translate_a/single?${params}`);
+    if (res.status !== 200) return null;
+    try {
+        const data = JSON.parse(res.body);
+        if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
+        const out = data[0]
+            .map((part: any) => (Array.isArray(part) && typeof part[0] === "string" ? part[0] : ""))
+            .join("");
+        return out.trim() ? out : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Chrome's dictionary endpoint: [["translated","detected"]] for one sentence. */
+async function translateWithClients5(text: string, targetLang: string): Promise<string | null> {
+    const params = new URLSearchParams({ client: "dict-chrome-ex", sl: "auto", tl: targetLang, q: text });
+    const res = await getJson(`${TRANSLATE_CLIENTS5_ORIGIN}/translate_a/t?${params}`);
+    if (res.status !== 200) return null;
+    try {
+        const data = JSON.parse(res.body);
+        if (Array.isArray(data) && Array.isArray(data[0]) && typeof data[0][0] === "string") return data[0][0];
+        if (typeof data === "string") return data;
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Translates one line. Three Google endpoints are tried in order (the keyed web API first, then the
+ * keyless gtx and dictionary endpoints), so a revoked key or a blocked host never leaves the line
+ * untranslated. Always answers in the { translation } JSON shape the renderer parses.
+ */
+export async function translateLine(_event: IpcMainInvokeEvent, text: string, targetLang: string): Promise<LyricsApiResponse> {
+    if (typeof text !== "string" || !text.trim() || text.length > 500) {
+        throw new Error("Invalid translation text");
+    }
+    if (typeof targetLang !== "string" || !LANGUAGE_CODE.test(targetLang)) {
+        throw new Error("Invalid target language");
+    }
+
+    const attempts = [translateWithPaApi, translateWithGtx, translateWithClients5];
+    let lastError: LyricsApiResponse = { status: -1, body: "no translation endpoint answered" };
+    for (const attempt of attempts) {
+        try {
+            const translation = await attempt(text, targetLang);
+            if (translation) return { status: 200, body: JSON.stringify({ translation }) };
+        } catch (e) {
+            lastError = { status: -1, body: String(e) };
+        }
+    }
+    return lastError;
 }
 
 /* ------------------------------------------------------------------ remote updates */
